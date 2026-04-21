@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>클로드 코드 왕초보 가이드</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 42px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12);
+  color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 15px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+.step-list {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 32px; height: 32px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.step-text strong { color: var(--text); }
+
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  align-items: start;
+}
+.split-col-label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px; display: block;
+}
+
+.big-number {
+  font-size: 88px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 12px;
+  word-break: keep-all;
+}
+
+.data-table {
+  width: 100%; border-collapse: collapse;
+}
+.data-table th {
+  padding: 10px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.05em;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 12px 16px; border-bottom: 1px solid #1a1a1a;
+  font-size: 15px; color: var(--subtext);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.accent { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-accent { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-green  { background: rgba(0,255,135,0.08); color: var(--green);  border: 1px solid rgba(0,255,135,0.25); }
+.badge-muted  { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid #2a2a2a; }
+
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+/* 개념 번호 배지 */
+.concept-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.concept-num {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 800; color: #000;
+  flex-shrink: 0;
+}
+.concept-title-text {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+}
+
+/* 모델 카드 */
+.model-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+  margin-top: 8px;
+}
+.model-card {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 20px;
+}
+.model-card.featured {
+  border-color: rgba(255,85,0,0.4);
+  background: rgba(255,85,0,0.05);
+}
+.model-name {
+  font-size: 20px; font-weight: 800; color: var(--text);
+  margin-bottom: 8px;
+}
+.model-card.featured .model-name { color: var(--accent); }
+.model-desc {
+  font-size: 14px; color: var(--muted); line-height: 1.6;
+  word-break: keep-all;
+}
+.model-tag {
+  display: inline-block; margin-top: 10px;
+  font-size: 11px; font-weight: 700; padding: 3px 10px;
+  border-radius: 20px; letter-spacing: 0.05em;
+}
+.tag-fast { background: rgba(0,255,135,0.08); color: var(--green); border: 1px solid rgba(0,255,135,0.25); }
+.tag-rec  { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.tag-pro  { background: rgba(255,255,255,0.05); color: #aaa; border: 1px solid #333; }
+
+/* 컨텍스트 시각화 */
+.context-box {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.context-bar-wrap {
+  margin-top: 8px;
+  height: 8px; background: #222; border-radius: 4px; overflow: hidden;
+}
+.context-bar {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent), #ff8844);
+}
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 24px; }
+  .model-grid { grid-template-columns: 1fr; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 표지 -->
+<div class="page" id="page-1">
+  <div class="page-glow"></div>
+  <span class="page-label" style="font-size: 18px; letter-spacing: 0.08em;">왕초보 입문 가이드</span>
+  <h1 class="page-title">
+    클로드 코드,<br>
+    <span>지금 바로 시작하기</span>
+  </h1>
+  <p class="page-subtitle">설치부터 핵심 개념 8가지까지 — 이것만 알면 막히는 일 없습니다</p>
+  <div class="page-num">1</div>
+</div>
+
+<!-- PAGE 2 — 오늘 배울 것 -->
+<div class="page" id="page-2">
+  <span class="page-label">목차</span>
+  <h2 class="page-heading">오늘 배울 <span>8가지 개념</span></h2>
+  <div class="split-grid">
+    <div>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-text"><strong>클로드 코드란?</strong> — 클로드와 뭐가 다른가</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-text"><strong>요금제</strong> — Pro vs Max</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-text"><strong>VS Code & 안티그래비티</strong> — 코드 편집기</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-text"><strong>터미널</strong> — 무서운 까만 화면의 정체</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-text"><strong>프롬프트</strong> — AI에게 말하는 법</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-text"><strong>모델</strong> — Haiku, Sonnet, Opus</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">7</div>
+          <div class="step-text"><strong>토큰</strong> — 사용량의 단위</div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">8</div>
+          <div class="step-text"><strong>컨텍스트 & 윈도우</strong> — AI의 작업대</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+<!-- PAGE 3 — 개념 1: 클로드 코드란? -->
+<div class="page" id="page-3">
+  <div class="concept-badge">
+    <div class="concept-num">1</div>
+    <span class="concept-title-text">클로드 코드란?</span>
+  </div>
+  <h2 class="page-heading">클로드 vs <span>클로드 코드</span></h2>
+  <p class="page-body">
+    <strong>claude.ai</strong>는 크롬 같은 웹브라우저에서 접속해서 대화하는 서비스예요.<br>
+    ChatGPT처럼 사이트에 들어가서 쓰는 거죠.<br><br>
+    <strong>클로드 코드</strong>는 다릅니다. <span class="highlight">내 컴퓨터에 설치해서 사용하는 프로그램</span>이에요.<br>
+    코드는 컴퓨터에서 짜야 하기 때문에, 브라우저가 아니라 설치형으로 만들어진 겁니다.<br><br>
+    이름 그대로 — <strong>코드를 기가막히게 잘 짜주는 클로드</strong>입니다.
+  </p>
+  <div class="page-num">3</div>
+</div>
+
+<!-- PAGE 4 — 클로드 vs 클로드 코드 비교 -->
+<div class="page" id="page-4">
+  <span class="page-label">비교</span>
+  <h2 class="page-heading"><span>클로드</span> vs <span>클로드 코드</span></h2>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">claude.ai</span>
+      <div style="background: var(--surface); border: 1px solid #222; border-radius: 10px; padding: 24px;">
+        <ul class="bullet-list">
+          <li>웹브라우저에서 실행</li>
+          <li>설치 불필요</li>
+          <li>일반 대화, 글쓰기, 요약</li>
+          <li>누구나 바로 사용 가능</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <span class="split-col-label" style="color: var(--accent);">Claude Code</span>
+      <div style="background: rgba(255,85,0,0.05); border: 1px solid rgba(255,85,0,0.3); border-radius: 10px; padding: 24px;">
+        <ul class="bullet-list">
+          <li><strong>내 컴퓨터에 설치</strong>해서 사용</li>
+          <li>코드 작성, 파일 편집, 문서 작업</li>
+          <li>코드 편집기(VS Code)를 통해 실행</li>
+          <li><span class="accent">실제 파일에 직접 접근 가능</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+<!-- PAGE 5 — 개념 2: 요금제 -->
+<div class="page" id="page-5">
+  <div class="concept-badge">
+    <div class="concept-num">2</div>
+    <span class="concept-title-text">요금제</span>
+  </div>
+  <h2 class="page-heading">Pro랑 Max, <span>뭘 골라야 할까?</span></h2>
+  <p class="page-body" style="margin-bottom: 24px;">
+    핸드폰 데이터 요금제처럼 — <strong>사용량에 따라 요금제가 나뉩니다.</strong>
+  </p>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>요금제</th>
+        <th>가격</th>
+        <th>한화</th>
+        <th>추천 대상</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="accent">Pro</td>
+        <td class="em">월 $20</td>
+        <td>약 3만 원</td>
+        <td class="em">입문자 — 이걸로 충분합니다</td>
+      </tr>
+      <tr>
+        <td>Max 100</td>
+        <td>월 $100</td>
+        <td>약 15만 원</td>
+        <td>중급 이상 사용자</td>
+      </tr>
+      <tr>
+        <td>Max 200</td>
+        <td>월 $200</td>
+        <td>약 30만 원</td>
+        <td>헤비 유저</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="page-num">5</div>
+</div>
+
+<!-- PAGE 6 — 개념 3: VS Code & 코드 편집기 -->
+<div class="page" id="page-6">
+  <div class="concept-badge">
+    <div class="concept-num">3</div>
+    <span class="concept-title-text">VS Code & 안티그래비티</span>
+  </div>
+  <h2 class="page-heading">그냥 <span>코드 편집기</span>예요</h2>
+  <p class="page-body" style="margin-bottom: 24px;">
+    한글 문서를 편집하려면 <strong>한컴오피스</strong>를 깔아야 하듯이,<br>
+    코드를 편집하려면 <strong>코드 편집기</strong>가 필요합니다.
+  </p>
+  <div class="split-grid">
+    <div>
+      <div style="background: var(--surface); border: 1px solid #222; border-radius: 10px; padding: 20px;">
+        <div style="font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 8px;">VS Code</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">마이크로소프트에서 만든 코드 편집기. <strong style="color: var(--text);">완전 무료</strong>. 가장 대중적. 클로드 코드는 여기서 실행합니다.</div>
+      </div>
+    </div>
+    <div>
+      <div style="background: var(--surface); border: 1px solid #222; border-radius: 10px; padding: 20px;">
+        <div style="font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 8px;">안티그래비티</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">구글에서 만든 편집기. <strong style="color: var(--text);">AI에 더 특화</strong>. 나중에 소개 예정.</div>
+      </div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 20px; font-size: 15px; color: var(--muted);">
+    클로드 코드는 카카오톡처럼 바로 실행되는 게 아니라, <span class="highlight">코드 편집기를 경유해서 실행</span>합니다.
+  </p>
+  <div class="page-num">6</div>
+</div>
+
+<!-- PAGE 7 — 개념 4: 터미널 -->
+<div class="page" id="page-7">
+  <div class="concept-badge">
+    <div class="concept-num">4</div>
+    <span class="concept-title-text">터미널</span>
+  </div>
+  <h2 class="page-heading">까만 화면, <span>사실 별거 없어요</span></h2>
+  <p class="page-body" style="margin-bottom: 28px;">
+    터미널은 <strong>컴퓨터한테 문자로 명령 보내는 창</strong>이에요.<br>
+    카카오톡으로 사람한테 메시지를 보내듯이, 터미널에서 <strong>컴퓨터한테 명령</strong>하는 거예요.
+  </p>
+  <div style="background: #0d0d0d; border: 1px solid #222; border-radius: 10px; padding: 24px; font-family: 'SF Mono', 'Fira Code', monospace;">
+    <div style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">터미널</div>
+    <div style="font-size: 16px; color: var(--green);">$ <span style="color: var(--accent); font-weight: 700;">claude</span></div>
+    <div style="font-size: 13px; color: #555; margin-top: 8px;">↑ 이게 다입니다. 이 한 줄로 클로드 코드 실행.</div>
+  </div>
+  <p class="page-body" style="margin-top: 20px; font-size: 15px; color: var(--muted);">
+    VS Code나 안티그래비티 안에 터미널이 <strong style="color: var(--text);">내장</strong>되어 있어서 별도 창 없이 바로 쓸 수 있어요.
+  </p>
+  <div class="page-num">7</div>
+</div>
+
+<!-- PAGE 8 — 개념 5: 프롬프트 -->
+<div class="page" id="page-8">
+  <div class="concept-badge">
+    <div class="concept-num">5</div>
+    <span class="concept-title-text">프롬프트</span>
+  </div>
+  <h2 class="page-heading">AI한테 <span>하는 말</span>이에요</h2>
+  <p class="page-body" style="margin-bottom: 24px;">
+    특별한 문법 없어요. <strong>평소에 쓰는 말 그대로</strong> 입력하면 됩니다.<br>
+    단 하나만 기억하세요 — <span class="highlight">구체적일수록 결과가 좋습니다.</span>
+  </p>
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    <div style="background: rgba(255,255,255,0.03); border: 1px solid #1e1e1e; border-radius: 8px; padding: 16px 20px;">
+      <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">나쁜 예</div>
+      <div style="font-size: 16px; color: #666;">"웹사이트 만들어줘"</div>
+    </div>
+    <div style="background: rgba(255,85,0,0.05); border: 1px solid rgba(255,85,0,0.25); border-radius: 8px; padding: 16px 20px;">
+      <div style="font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 6px;">좋은 예</div>
+      <div style="font-size: 15px; color: var(--subtext); line-height: 1.6;">"초록색 배경에 회사 소개 랜딩 페이지 만들어줘. 상단에 메뉴, 중간에 서비스 설명 카드 3개, 하단에 연락처 폼 넣어줘"</div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 16px; font-size: 14px; color: var(--muted);">
+    레스토랑에서 "음식 주세요" 대신 <strong style="color: var(--text);">"된장찌개에 공기밥 추가요"</strong>라고 해야 원하는 게 나오는 것처럼요.
+  </p>
+  <div class="page-num">8</div>
+</div>
+
+<!-- PAGE 9 — 개념 6: 모델 -->
+<div class="page" id="page-9">
+  <div class="concept-badge">
+    <div class="concept-num">6</div>
+    <span class="concept-title-text">모델</span>
+  </div>
+  <h2 class="page-heading">두뇌 등급 — <span>Haiku, Sonnet, Opus</span></h2>
+  <div class="model-grid">
+    <div class="model-card">
+      <div class="model-name">Haiku</div>
+      <div class="model-desc">제일 빠르고 저렴해요. 간단한 작업에 적합합니다.</div>
+      <span class="model-tag tag-fast">빠름 · 저렴</span>
+    </div>
+    <div class="model-card featured">
+      <div class="model-name">Sonnet</div>
+      <div class="model-desc">속도와 성능 밸런스가 좋아요. <strong>대부분의 작업에서 이걸 쓰면 됩니다.</strong></div>
+      <span class="model-tag tag-rec">추천 · 왕초보 필수</span>
+    </div>
+    <div class="model-card">
+      <div class="model-name">Opus</div>
+      <div class="model-desc">제일 똑똑해요. 복잡한 작업, 깊은 사고가 필요할 때. 대신 비싸요.</div>
+      <span class="model-tag tag-pro">고급 · 비쌈</span>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 20px; font-size: 15px;">
+    처음엔 그냥 <span class="highlight">Sonnet 쓰세요.</span> 고민할 필요 없어요.
+  </p>
+  <div class="page-num">9</div>
+</div>
+
+<!-- PAGE 10 — 개념 7: 토큰 -->
+<div class="page" id="page-10">
+  <div class="concept-badge">
+    <div class="concept-num">7</div>
+    <span class="concept-title-text">토큰</span>
+  </div>
+  <h2 class="page-heading">사용량의 단위 — <span>데이터랑 똑같아요</span></h2>
+  <div class="split-grid" style="margin-bottom: 24px;">
+    <div style="background: var(--surface); border: 1px solid #222; border-radius: 10px; padding: 20px; text-align: center;">
+      <div style="font-size: 13px; color: var(--muted); margin-bottom: 6px;">핸드폰 요금제</div>
+      <div style="font-size: 18px; font-weight: 700; color: var(--text);">월 3만 원</div>
+      <div style="font-size: 14px; color: var(--muted); margin-top: 4px;">= 데이터 100GB</div>
+    </div>
+    <div style="background: rgba(255,85,0,0.05); border: 1px solid rgba(255,85,0,0.3); border-radius: 10px; padding: 20px; text-align: center;">
+      <div style="font-size: 13px; color: var(--accent); font-weight: 700; margin-bottom: 6px;">클로드 코드 Pro</div>
+      <div style="font-size: 18px; font-weight: 700; color: var(--text);">월 $20 (약 3만 원)</div>
+      <div style="font-size: 14px; color: var(--muted); margin-top: 4px;">= 약 <span style="color: var(--accent); font-weight: 700;">500만 토큰</span> (Sonnet 기준)</div>
+    </div>
+  </div>
+  <ul class="bullet-list">
+    <li>내가 <strong>클로드에게 보내는 말</strong> → 토큰 소비</li>
+    <li>클로드가 <strong>돌려주는 답변</strong> → 토큰 소비</li>
+    <li>클로드가 <strong>읽는 파일</strong> → 토큰 소비</li>
+  </ul>
+  <p class="page-body" style="margin-top: 20px; font-size: 15px; color: var(--muted);">Pro 요금제면 입문자한테는 <span class="highlight">남아 돌아요.</span></p>
+  <div class="page-num">10</div>
+</div>
+
+<!-- PAGE 11 — 개념 8: 컨텍스트 -->
+<div class="page" id="page-11">
+  <div class="concept-badge">
+    <div class="concept-num">8</div>
+    <span class="concept-title-text">컨텍스트 & 컨텍스트 윈도우</span>
+  </div>
+  <h2 class="page-heading">AI의 <span>작업대</span>와 <span>작업대 크기</span></h2>
+  <div class="split-grid">
+    <div>
+      <div class="context-box">
+        <div style="font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px;">컨텍스트</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">클로드가 지금 알고 있는 모든 것. 나눈 대화, 읽은 파일, 만든 코드. <strong style="color: var(--text);">= 작업대 위에 올려진 모든 것</strong></div>
+      </div>
+      <div class="context-box">
+        <div style="font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 6px;">컨텍스트 윈도우</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">작업대의 크기. 한계가 있어서 꽉 차면 <strong style="color: var(--text);">오래된 내용부터 잊어버립니다.</strong></div>
+        <div class="context-bar-wrap" style="margin-top: 12px;">
+          <div class="context-bar" style="width: 85%;"></div>
+        </div>
+        <div style="font-size: 12px; color: #555; margin-top: 6px;">가득 차면 초반 내용을 잃어버림</div>
+      </div>
+    </div>
+    <div>
+      <div style="background: var(--surface); border: 1px solid #222; border-radius: 10px; padding: 20px;">
+        <div style="font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 12px;">이런 증상이 나타나면?</div>
+        <ul class="bullet-list">
+          <li style="font-size: 14px;">클로드가 갑자기 <strong>멍청해진 느낌</strong></li>
+          <li style="font-size: 14px;">처음에 말했는데 <strong>까먹은 것처럼</strong> 대답</li>
+          <li style="font-size: 14px;">앞뒤 말이 <strong>안 맞기 시작함</strong></li>
+        </ul>
+        <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #222; font-size: 13px; color: var(--muted); line-height: 1.6;">
+          → <span style="color: var(--accent); font-weight: 700;">컨텍스트 윈도우</span>가 꽉 찬 거예요.<br>
+          해결법은 다음 영상에서 세션과 함께 소개합니다.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">11</div>
+</div>
+
+<!-- PAGE 12 — 8개 정리 -->
+<div class="page" id="page-12">
+  <div class="page-glow"></div>
+  <span class="page-label">정리</span>
+  <h2 class="page-heading">오늘 배운 <span>8가지</span>, 이걸로 충분합니다</h2>
+  <div class="split-grid">
+    <div>
+      <ul class="bullet-list">
+        <li><strong>클로드 코드</strong> — 설치형, PC에서 코드 작업</li>
+        <li><strong>요금제</strong> — 입문자는 Pro ($20/월)</li>
+        <li><strong>VS Code</strong> — 코드 편집기, 무료</li>
+        <li><strong>터미널</strong> — 컴퓨터에 명령 보내는 창</li>
+      </ul>
+    </div>
+    <div>
+      <ul class="bullet-list">
+        <li><strong>프롬프트</strong> — 구체적일수록 결과 좋음</li>
+        <li><strong>모델</strong> — 일단 Sonnet 쓰면 됨</li>
+        <li><strong>토큰</strong> — 사용량 단위, Pro면 남아 돎</li>
+        <li><strong>컨텍스트</strong> — AI 작업대, 크기 한계 있음</li>
+      </ul>
+    </div>
+  </div>
+  <div style="margin-top: 28px; padding: 16px 20px; background: rgba(255,85,0,0.06); border: 1px solid rgba(255,85,0,0.25); border-radius: 8px;">
+    <p class="page-body" style="font-size: 16px;">
+      <span class="highlight">처음부터 다 잘하려 하지 마세요.</span> 오늘 배운 8개를 이해하는 게 먼저입니다.
+    </p>
+  </div>
+  <div class="page-num">12</div>
+</div>
+
+<!-- PAGE 13 — 마무리 -->
+<div class="page" id="page-13">
+  <div class="page-glow"></div>
+  <span class="page-label">다음 영상 예고</span>
+  <h1 class="page-title">
+    다음엔 클로드 코드<br>
+    <span>기초 활용법</span>을 알려드립니다
+  </h1>
+  <p class="page-subtitle">이 슬라이드 PDF로 받고 싶으시다면?<br><span style="color: var(--accent); font-weight: 700;">멤버십 가입</span>하시면 바로 다운로드하실 수 있습니다</p>
+  <div style="margin-top: 28px; background: rgba(255,85,0,0.06); border: 1px solid rgba(255,85,0,0.25); border-radius: 10px; padding: 20px 24px; display: flex; align-items: center; gap: 20px;">
+    <div style="font-size: 36px; font-weight: 800; color: var(--accent); flex-shrink: 0;">PDF</div>
+    <div>
+      <div style="font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px;">클로드 코드 왕초보 가이드 — 슬라이드 PDF</div>
+      <div style="font-size: 14px; color: var(--muted);">멤버십 가입 시 다운로드 가능 · 많은 관심 부탁드립니다</div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 16px; font-size: 15px; color: var(--muted);">도움이 되셨다면 구독 · 댓글 · 좋아요 · 알림설정 부탁드립니다. 감사합니다.</p>
+  <div class="page-num">13</div>
+</div>
+
+</body>
+</html>

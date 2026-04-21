@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Opus 4.7 — 4.6과 진짜 다른가?</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 42px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+
+.step-list {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 32px; height: 32px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.step-text strong { color: var(--text); }
+
+.big-number {
+  font-size: 88px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 12px;
+  word-break: keep-all;
+}
+
+.quote-text {
+  font-size: 26px; font-weight: 700; line-height: 1.5;
+  color: var(--text); word-break: keep-all;
+}
+.quote-mark {
+  font-size: 48px; color: var(--accent);
+  line-height: 1; display: block; margin-bottom: 8px;
+}
+
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-accent { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-muted  { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid #2a2a2a; }
+
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+  align-items: start;
+}
+.split-col-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 14px; display: block;
+}
+
+.data-table {
+  width: 100%; border-collapse: collapse;
+}
+.data-table th {
+  padding: 10px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.05em;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 12px 16px; border-bottom: 1px solid #1a1a1a;
+  font-size: 15px; color: var(--subtext);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.accent { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 24px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 표지 -->
+<div class="page" id="page-1">
+  <div class="page-glow"></div>
+  <h1 class="page-title">
+    Claude Opus <span>4.7</span><br>
+    많이 좋아졌을까?
+  </h1>
+  <p class="page-subtitle">4가지 벤치마크로 직관적인 비교</p>
+  <div class="page-num">1</div>
+</div>
+
+<!-- PAGE 2 — 마이너 업데이트처럼 보이지만 -->
+<div class="page" id="page-2">
+  <div class="page-glow"></div>
+  <span class="quote-mark">"</span>
+  <p class="quote-text">
+    버전은 0.1 올라간<br>
+    마이너 업데이트처럼 보이지만,<br>
+    실제로는 <span style="color: var(--accent);">거의 세대 교체급</span>입니다.
+  </p>
+  <div class="page-num">2</div>
+</div>
+
+<!-- PAGE 3 — 4가지 개선점 -->
+<div class="page" id="page-3">
+  <span class="page-label">What's New</span>
+  <h2 class="page-heading">개선된 건 <span>크게 네 가지</span></h2>
+  <ul class="bullet-list">
+    <li><strong>지시 사항을 글자 그대로 따릅니다</strong> — 프롬프트 준수도 대폭 향상</li>
+    <li><strong>비전 해상도 3배</strong> — 이미지 인식이 훨씬 정확해짐</li>
+    <li><strong>파일 기반 메모리 활용</strong> — 긴 작업에서 컨텍스트를 더 잘 유지</li>
+    <li><strong>실무 작업 체감 변화</strong> — 금융 분석·문서 처리에서 확연히 달라진 품질</li>
+  </ul>
+  <div class="page-num">3</div>
+</div>
+
+<!-- PAGE 4 — 비전 해상도 강조 -->
+<div class="page" id="page-4">
+  <div class="page-glow"></div>
+  <div style="text-align: center;">
+    <div class="big-number">3×</div>
+    <p class="big-number-label">비전 해상도 향상 — 이미지 인식 정확도 대폭 개선</p>
+    <div style="margin-top: 28px;">
+      <span class="badge badge-accent" style="margin-right: 8px;">Vision</span>
+      <span class="badge badge-accent" style="margin-right: 8px;">Document Processing</span>
+      <span class="badge badge-accent">Financial Analysis</span>
+    </div>
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+<!-- PAGE 5 — Mithras -->
+<div class="page" id="page-5">
+  <span class="page-label">참고 사항</span>
+  <h2 class="page-heading">Mithras 프리뷰 — <span>그림의 떡</span></h2>
+  <p class="page-body">
+    이번에 같이 공개된 <strong>Mithras 프리뷰</strong>가 진짜 괴물 모델인데,
+    아직 일반 공개가 안 됐습니다.<br><br>
+    우리가 실제로 쓸 수 있는 건 <span class="highlight">오퍼스 4.7까지</span>예요.
+    그래서 오늘 비교는 <strong>4.6 vs 4.7</strong>, 현실적으로 선택 가능한 두 모델로 진행합니다.
+  </p>
+  <div class="page-num">5</div>
+</div>
+
+<!-- PAGE 6 — 오늘의 실험 -->
+<div class="page" id="page-6">
+  <span class="page-label">오늘의 벤치마크</span>
+  <h2 class="page-heading"><span>4가지 실험</span>으로 직접 확인</h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>2D 로그라이크 게임</strong> — 코드 생성 + 게임 로직 구현</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>3D 태양계 시뮬레이터</strong> — 3D 렌더링 + 물리 시뮬레이션</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>상품 상세페이지 이미지 생성</strong> — 비전·디자인 지시 준수</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-text"><strong>랜딩 페이지 UI 제작</strong> — 복잡한 레이아웃·지시 이행력</div>
+    </div>
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+<!-- PAGE 7 — 비교 기준 안내 -->
+<div class="page" id="page-7">
+  <span class="page-label">테스트 기준</span>
+  <h2 class="page-heading">수치 테스트가 아닙니다 — <span>체감 비교</span>입니다</h2>
+  <div class="split-grid">
+    <div class="split-col">
+      <span class="split-col-label">이 실험은</span>
+      <ul class="bullet-list">
+        <li>같은 프롬프트를 두 모델에 동시에 적용</li>
+        <li>지시 이행력 · 결과물 품질 직관 비교</li>
+        <li>클로드 코드를 매일 쓰는 개발자 관점</li>
+      </ul>
+    </div>
+    <div class="split-col">
+      <span class="split-col-label">이 실험은 아닌 것</span>
+      <ul class="bullet-list" style="--bullet-color: #555;">
+        <li>정량 지표를 뽑는 공식 벤치마크</li>
+        <li>통계적으로 유의한 반복 측정</li>
+        <li>모든 사용 케이스에 대한 일반화</li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+<!-- PAGE 8 — 멤버십 안내 -->
+<div class="page" id="page-8">
+  <div class="page-glow"></div>
+  <span class="page-label">멤버십</span>
+  <h2 class="page-heading" style="margin-bottom: 16px;">
+    PDF · 프롬프트 전문은<br><span>멤버십 가입</span>으로 확인
+  </h2>
+  <div class="divider"></div>
+  <p class="page-body" style="margin-top: 20px;">
+    영상에서 보여드린 <strong>프롬프트 원문</strong>과 <strong>결과물 PDF</strong>는<br>
+    멤버십 가입 후 확인하실 수 있습니다.<br><br>
+    직접 돌려보고 싶은 분들께 도움이 될 거예요.
+  </p>
+  <div class="page-num">8</div>
+</div>
+
+</body>
+</html>

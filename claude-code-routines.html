@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code Routines</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 48px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 19px; color: var(--subtext); line-height: 1.7;
+  margin-top: 18px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.85;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .hl { color: var(--accent); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12);
+  color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 14px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .acc { color: var(--accent); font-weight: 600; }
+
+.step-list { display: flex; flex-direction: column; gap: 18px; }
+.step-item { display: flex; gap: 18px; align-items: flex-start; }
+.step-num {
+  flex-shrink: 0; width: 34px; height: 34px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all; padding-top: 5px;
+}
+.step-text strong { color: var(--text); }
+
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  align-items: start;
+}
+.split-card {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 24px 26px;
+}
+.split-card-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 14px; display: block;
+}
+.split-card-title {
+  font-size: 18px; font-weight: 700; color: var(--text);
+  margin-bottom: 12px;
+}
+.split-card ul {
+  list-style: none; display: flex; flex-direction: column; gap: 8px;
+}
+.split-card ul li {
+  font-size: 14px; color: var(--subtext); line-height: 1.6;
+  display: flex; gap: 10px; align-items: flex-start;
+  word-break: keep-all;
+}
+.split-card ul li::before {
+  content: ''; flex-shrink: 0;
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--muted); margin-top: 8px;
+}
+.split-card.accent-card {
+  border-color: rgba(255,85,0,0.25);
+  background: rgba(255,85,0,0.04);
+}
+.split-card.accent-card .split-card-label { color: var(--accent); }
+.split-card.accent-card ul li::before { background: var(--accent); }
+
+.big-number {
+  font-size: 96px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-label {
+  font-size: 22px; color: var(--subtext); margin-top: 16px;
+  word-break: keep-all; line-height: 1.6;
+}
+.big-label strong { color: var(--text); }
+
+.data-table {
+  width: 100%; border-collapse: collapse; margin-top: 4px;
+}
+.data-table th {
+  padding: 10px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 13px 16px; border-bottom: 1px solid #161616;
+  font-size: 15px; color: var(--subtext); line-height: 1.5;
+  word-break: keep-all;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.acc { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+.data-table td.dim { color: var(--muted); }
+
+.code-block {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 13px; line-height: 1.75;
+  color: #aaa;
+}
+.code-block .kw { color: var(--accent); font-weight: 600; }
+.code-block .str { color: var(--green); }
+.code-block .cm { color: #444; }
+.code-block .key { color: #ccc; }
+
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-acc { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-green { background: rgba(0,255,135,0.08); color: var(--green); border: 1px solid rgba(0,255,135,0.25); }
+.badge-muted { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid #2a2a2a; }
+
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+.trigger-row {
+  display: flex; flex-direction: column; gap: 14px;
+}
+.trigger-item {
+  display: flex; gap: 20px; align-items: center;
+  background: var(--surface); border: 1px solid #1e1e1e;
+  border-radius: 10px; padding: 18px 22px;
+}
+.trigger-icon {
+  flex-shrink: 0;
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  background: rgba(255,85,0,0.1);
+  border: 1px solid rgba(255,85,0,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.trigger-info {}
+.trigger-name {
+  font-size: 16px; font-weight: 700; color: var(--text);
+  margin-bottom: 3px;
+}
+.trigger-desc {
+  font-size: 14px; color: var(--muted); line-height: 1.5;
+  word-break: keep-all;
+}
+.trigger-item.active-trigger {
+  border-color: rgba(255,85,0,0.3);
+  background: rgba(255,85,0,0.04);
+}
+.trigger-item.active-trigger .trigger-icon {
+  background: rgba(255,85,0,0.18);
+  border-color: rgba(255,85,0,0.45);
+}
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 16px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ PAGE 1 (유일) — 루틴 소개 ═══ -->
+<div class="page" id="page-1">
+  <span class="page-label">Routines</span>
+  <h2 class="page-heading">이제 컴퓨터 꺼져도 <span>태스크 예약 가능합니다</span></h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <span class="split-card-label">/schedule 스킬의 한계</span>
+      <div class="split-card-title">로컬에서만 동작</div>
+      <ul>
+        <li>Claude 실행 중일 때만 가능</li>
+        <li>노트북 꺼지면 그 즉시 중단</li>
+        <li>트리거가 스케줄 하나뿐</li>
+      </ul>
+    </div>
+    <div class="split-card accent-card">
+      <span class="split-card-label">Routines (신규)</span>
+      <div class="split-card-title" style="color: var(--accent);">클라우드에서 동작</div>
+      <ul>
+        <li>Anthropic 서버에서 실행 — 세션 불필요</li>
+        <li>노트북 꺼져 있어도 실행</li>
+        <li>스케줄 · API 호출 · GitHub 이벤트 지원</li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">1</div>
+</div>
+
+<!-- ═══ PAGE 2 — 활용 예시 ═══ -->
+<div class="page" id="page-2">
+  <span class="page-label">활용 예시</span>
+  <h2 class="page-heading">이런 식으로 <span>써볼 수 있어요</span></h2>
+  <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 4px;">
+
+    <div style="display: flex; gap: 16px; align-items: flex-start; background: var(--surface); border: 1px solid #1e1e1e; border-radius: 10px; padding: 18px 22px;">
+      <div style="flex-shrink: 0; font-size: 22px; margin-top: 2px;">🧑‍💻</div>
+      <div>
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px;">개발자</div>
+        <div style="font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px;">코드 품질 자동 모니터링</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">매일 아침 레포 PR 목록 훑어서 오래 방치된 것, 리뷰 안 된 것 <span style="color: var(--accent); font-weight: 600;">슬랙으로 요약 전송</span></div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 16px; align-items: flex-start; background: var(--surface); border: 1px solid #1e1e1e; border-radius: 10px; padding: 18px 22px;">
+      <div style="flex-shrink: 0; font-size: 22px; margin-top: 2px;">📊</div>
+      <div>
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px;">정보 수집 / 리서치</div>
+        <div style="font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px;">AI 논문 트렌드 수집</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">매주 월요일 arXiv에서 주목할 논문 5개 뽑아서 한 줄 요약 + <span style="color: var(--accent); font-weight: 600;">마크다운으로 저장</span></div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 16px; align-items: flex-start; background: var(--surface); border: 1px solid #1e1e1e; border-radius: 10px; padding: 18px 22px;">
+      <div style="flex-shrink: 0; font-size: 22px; margin-top: 2px;">💼</div>
+      <div>
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px;">업무 자동화</div>
+        <div style="font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px;">이메일 자동 분류 + 초안</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.6; word-break: keep-all;">매일 아침 Gmail 읽어서 중요도 분류하고 답장 초안까지 작성, <span style="color: var(--accent); font-weight: 600;">슬랙으로 전송</span></div>
+      </div>
+    </div>
+
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+</body>
+</html>

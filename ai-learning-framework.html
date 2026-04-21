@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>새 AI 개념, 흔들리지 않는 학습법</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 44px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.85;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+.step-list {
+  display: flex; flex-direction: column; gap: 20px;
+}
+.step-item {
+  display: flex; gap: 20px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 36px; height: 36px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 17px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+  padding-top: 6px;
+}
+.step-text strong { color: var(--text); }
+
+.big-number {
+  font-size: 88px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 12px;
+  word-break: keep-all;
+}
+
+.quote-text {
+  font-size: 28px; font-weight: 700; line-height: 1.55;
+  color: var(--text); word-break: keep-all;
+}
+.quote-mark {
+  font-size: 56px; color: var(--accent); line-height: 1;
+  display: block; margin-bottom: 8px;
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  margin: 20px 0; width: 60px;
+}
+
+.tag-row {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;
+}
+.tag {
+  display: inline-block; padding: 6px 14px;
+  border-radius: 20px; font-size: 13px; font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(255,85,0,0.08);
+  color: var(--muted);
+  border: 1px solid #222;
+}
+.tag.accent {
+  background: rgba(255,85,0,0.14);
+  color: var(--accent);
+  border-color: rgba(255,85,0,0.3);
+}
+
+.rag-flow {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 8px;
+}
+.rag-box {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 16px 14px;
+  text-align: center;
+}
+.rag-box .en {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--accent); margin-bottom: 6px; display: block;
+}
+.rag-box .kr {
+  font-size: 15px; font-weight: 600; color: var(--text);
+}
+.rag-arrow {
+  font-size: 20px; color: #333; flex-shrink: 0;
+}
+
+.frame-box {
+  background: var(--surface);
+  border: 1px solid rgba(255,85,0,0.2);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-size: 17px; color: var(--subtext); line-height: 1.75;
+  word-break: keep-all;
+}
+.frame-box strong { color: var(--text); }
+
+.two-col {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  align-items: start;
+}
+
+.problem-box {
+  background: rgba(255,85,0,0.06);
+  border: 1px solid rgba(255,85,0,0.18);
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+.problem-box .label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  color: var(--accent); margin-bottom: 10px; display: block;
+}
+.problem-box .text {
+  font-size: 16px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all;
+}
+
+.solution-box {
+  background: rgba(0,255,135,0.04);
+  border: 1px solid rgba(0,255,135,0.15);
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+.solution-box .label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  color: var(--green); margin-bottom: 10px; display: block;
+}
+.solution-box .text {
+  font-size: 16px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all;
+}
+
+.tool-list {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px;
+}
+.tool-chip {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px; font-weight: 600;
+  background: var(--surface2);
+  border: 1px solid #2a2a2a;
+  color: var(--muted);
+}
+.tool-chip.know {
+  background: rgba(255,85,0,0.1);
+  border-color: rgba(255,85,0,0.25);
+  color: var(--accent);
+}
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .two-col { grid-template-columns: 1fr; gap: 20px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+  .rag-flow { flex-direction: column; }
+  .rag-arrow { transform: rotate(90deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 문제 인식 -->
+<div class="page" id="page-1">
+  <span class="page-label">현실</span>
+  <h2 class="page-heading">하루가 다르게 <span>새 용어</span>가 쏟아집니다</h2>
+  <div class="tag-row" style="margin-bottom: 28px;">
+    <span class="tag">하네스 엔지니어링</span>
+    <span class="tag">멀티 에이전트</span>
+    <span class="tag">RAG</span>
+    <span class="tag">MCP</span>
+    <span class="tag">AGI</span>
+    <span class="tag">오케스트레이션</span>
+    <span class="tag">임베딩</span>
+    <span class="tag">툴콜링</span>
+    <span class="tag">리트리버</span>
+    <span class="tag">ASI</span>
+    <span class="tag">토큰화</span>
+    <span class="tag">…</span>
+  </div>
+  <p class="page-body">
+    AI 도구와 개념을 빠르게 익히는 게 어느 때보다 중요한데,<br>
+    <strong>매번 언제 다 공부하나</strong> 싶어 피로하실 겁니다.
+  </p>
+  <div class="page-num">1</div>
+</div>
+
+<!-- PAGE 2 — 표지 -->
+<div class="page" id="page-2">
+  <div class="page-glow"></div>
+  <span class="page-label">AI 학습법</span>
+  <h1 class="page-title">
+    새 AI 개념이 나올 때마다<br>
+    <span>흔들리지 않는 법</span>
+  </h1>
+  <p class="page-subtitle">한 번 배우면 평생 써먹는 학습법</p>
+  <div class="page-num">2</div>
+</div>
+
+<!-- PAGE 3 — 기존 공부법의 한계 -->
+<div class="page" id="page-3">
+  <span class="page-label">진단</span>
+  <h2 class="page-heading">공부는 하는데 <span>왜 쌓이지 않을까?</span></h2>
+  <ul class="bullet-list">
+    <li>강의·책 구매, 유튜브 검색, AI에게 질문 — <strong>방법은 다양</strong>하지만</li>
+    <li><strong>본인만의 기준이 없어서</strong> 매번 밑 빠진 독에 물 붓기</li>
+    <li>조각은 많은데 <strong>어디에 끼워야 할지 모르는</strong> 상태</li>
+    <li><span class="accent">전체 그림을 모르면 퍼즐 조각을 맞출 수 없듯이</span></li>
+  </ul>
+  <div style="margin-top: 28px;">
+    <p class="page-body"><strong>핵심 원인:</strong> 개념을 받아들이는 <span class="highlight">순서</span>가 없어서예요.</p>
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+<!-- PAGE 4 — 프레임워크 소개 -->
+<div class="page" id="page-4">
+  <div class="page-glow"></div>
+  <span class="page-label">프레임워크</span>
+  <h2 class="page-heading">딱 <span>3가지</span>만 물으면 됩니다</h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>왜 이런 이름이 붙게 되었을까?</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>기존에는 어떤 문제가 있었을까?</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>그 문제를 어떻게 해결했을까?</strong></div>
+    </div>
+  </div>
+  <div style="margin-top: 32px;">
+    <p class="page-body">이 세 가지에 답할 수 있으면 — <span class="highlight">그 기술을 정확하게 이해한 겁니다.</span></p>
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+<!-- PAGE 5 — RAG 예시 도입 -->
+<div class="page" id="page-5">
+  <span class="page-label">예시 — RAG</span>
+  <h2 class="page-heading"><span>RAG</span>로 직접 보여드릴게요</h2>
+  <div class="rag-flow" style="margin-bottom: 32px;">
+    <div class="rag-box">
+      <span class="en">R — Retrieval</span>
+      <span class="kr">검색한다</span>
+    </div>
+    <span class="rag-arrow">→</span>
+    <div class="rag-box">
+      <span class="en">A — Augmented</span>
+      <span class="kr">보강한다</span>
+    </div>
+    <span class="rag-arrow">→</span>
+    <div class="rag-box">
+      <span class="en">G — Generation</span>
+      <span class="kr">생성한다</span>
+    </div>
+  </div>
+  <p class="page-body">
+    이름 안에 이미 <strong>동작 순서</strong>가 전부 들어있습니다.<br>
+    이름부터 뜯어보면 본질이 보이기 시작합니다.
+  </p>
+  <div class="page-num">5</div>
+</div>
+
+<!-- PAGE 6 — Q1: 이름 -->
+<div class="page" id="page-6">
+  <span class="page-label">질문 1</span>
+  <h2 class="page-heading">왜 이런 <span>이름</span>이 붙었을까?</h2>
+  <ul class="bullet-list" style="margin-bottom: 24px;">
+    <li>단어 세 개: <strong>검색하고, 보강하고, 생성한다</strong></li>
+    <li>이름 안에 <strong>흐름이 전부</strong> 담겨 있음</li>
+    <li>만든 사람이 본질을 정확하게 담으려 수많은 고민 끝에 지은 이름</li>
+  </ul>
+  <div class="frame-box">
+    AI에게 질문하기: <strong>"RAG라는 기술의 어원을 공부하고 있는데,<br>약자를 알려주고 각 약자가 의미하는 것을 설명해줘"</strong>
+  </div>
+  <div style="margin-top: 20px;">
+    <p class="page-body">주도적으로 질문하면 <span class="highlight">이해가 훨씬 풍부하고 까먹지 않습니다.</span></p>
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+<!-- PAGE 7 — Q2: 문제 -->
+<div class="page" id="page-7">
+  <span class="page-label">질문 2</span>
+  <h2 class="page-heading">기존에는 <span>어떤 문제</span>가 있었을까?</h2>
+  <p class="page-body" style="margin-bottom: 24px;">
+    도구는 항상 <strong>문제를 해결하기 위해</strong> 존재합니다.
+    지우개는 잘못 쓴 걸 지우려고, 냉장고는 음식이 상하는 걸 막으려고 나왔죠.
+  </p>
+  <div class="two-col">
+    <div class="problem-box">
+      <span class="label">기존의 문제</span>
+      <p class="text">
+        ChatGPT는 <strong>인터넷에서 배운 것만</strong> 알아요.<br>
+        우리 회사 규정, 사내 문서, 어제 올라온 공지사항은 모릅니다.<br>
+        학습 데이터에는 <strong>시간 한계</strong>도 있어요.
+      </p>
+    </div>
+    <div class="solution-box">
+      <span class="label">한 줄 정리</span>
+      <p class="text">
+        <strong style="color: #fff;">AI가 내 상황을 모른다.</strong><br>
+        이게 문제였어요.<br><br>
+        그래서 <strong>검색하고, 보강하고, 생성하는</strong> 방법이 필요했던 겁니다.
+      </p>
+    </div>
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+<!-- PAGE 8 — Q3: 해결 -->
+<div class="page" id="page-8">
+  <span class="page-label">질문 3</span>
+  <h2 class="page-heading">그 문제를 <span>어떻게 해결</span>했을까?</h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>질문이 들어오면</strong> AI가 바로 답하지 않는다</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>관련 문서를 먼저 검색</strong>한다 (사내 규정, 공지사항, 최신 자료)</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text">그 문서를 <strong>질문과 함께 AI에게 넘겨</strong>준다</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-text">AI는 그걸 보고 <strong>정확하게 답변을 생성</strong>한다</div>
+    </div>
+  </div>
+  <div style="margin-top: 24px;">
+    <p class="page-body">그래서 이름이 <span class="highlight">검색하고(R), 보강하고(A), 생성한다(G)</span>인 겁니다.</p>
+  </div>
+  <div class="page-num">8</div>
+</div>
+
+<!-- PAGE 9 — 기억에 박히는 이유 -->
+<div class="page" id="page-9">
+  <div class="page-glow"></div>
+  <span class="page-label">핵심 원리</span>
+  <div style="text-align: center; padding: 20px 0;">
+    <p class="quote-mark">"</p>
+    <p class="quote-text">
+      R, A, G 그냥 외우면 반드시 까먹어요.<br>
+      이름을 뜯어보고, 문제를 알고,<br>
+      해결 방식까지 따라오면<br><br>
+      <span style="color: var(--accent);">까먹으려야 까먹을 수가 없어요.</span>
+    </p>
+  </div>
+  <div class="page-num">9</div>
+</div>
+
+<!-- PAGE 10 — RAG 정리 -->
+<div class="page" id="page-10">
+  <span class="page-label">정리 — RAG</span>
+  <h2 class="page-heading">3가지 질문으로 <span>본질이 잡혔습니다</span></h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>이름:</strong> 검색하고, 보강하고, 생성한다 — 동작 순서가 이름에 담김</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>문제:</strong> AI가 학습하지 않은 정보(사내 문서, 최신 자료)는 답할 수 없음</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>해결:</strong> 질문마다 필요한 문서를 먼저 찾아서 함께 넘겨주는 방식</div>
+    </div>
+  </div>
+  <div style="margin-top: 28px;">
+    <p class="page-body">이 틀은 <strong>어떤 개념이 나와도 그대로</strong>예요.<br>하네스 엔지니어링이든, MCP든, 오케스트레이션이든, 앞으로 나올 용어든 <span class="highlight">전부</span>요.</p>
+  </div>
+  <div class="page-num">10</div>
+</div>
+
+<!-- PAGE 11 — 마인드셋 -->
+<div class="page" id="page-11">
+  <span class="page-label">마인드셋</span>
+  <h2 class="page-heading">새 개념이 나오면 <span>설레야 합니다</span></h2>
+  <p class="page-body" style="margin-bottom: 28px;">
+    새 용어가 나왔을 때 무작정 강의나 책을 구매하지 마세요.<br>
+    이 세 가지부터 먼저 던져보세요.
+  </p>
+  <div class="frame-box">
+    <strong style="color: var(--accent);">왜 이런 이름이 붙었을까?</strong><br>
+    <strong>기존에 어떤 문제가 있었을까?</strong><br>
+    <strong>그 문제를 어떻게 해결했을까?</strong>
+  </div>
+  <div style="margin-top: 24px;">
+    <p class="page-body">아무리 어려운 개념이어도 <strong>뼈대가 잡힙니다.</strong><br>뼈대가 잡히면 살은 <span class="highlight">자연스럽게 붙어요.</span></p>
+  </div>
+  <div class="page-num">11</div>
+</div>
+
+<!-- PAGE 12 — 숙제 -->
+<div class="page" id="page-12">
+  <span class="page-label">숙제</span>
+  <h2 class="page-heading">아래 용어들로 <span>직접 해보세요</span></h2>
+  <p class="page-body" style="margin-bottom: 20px;">모르는 게 있다면 3가지 질문 순서대로 공부해보세요.</p>
+  <div class="tool-list">
+    <span class="tool-chip know">RAG ✓</span>
+    <span class="tool-chip">하네스 엔지니어링</span>
+    <span class="tool-chip">에이전트</span>
+    <span class="tool-chip">멀티에이전트</span>
+    <span class="tool-chip">오케스트레이션</span>
+    <span class="tool-chip">MCP</span>
+    <span class="tool-chip">AGI</span>
+    <span class="tool-chip">ASI</span>
+    <span class="tool-chip">LLM</span>
+    <span class="tool-chip">클로즈드 모델</span>
+    <span class="tool-chip">토큰화</span>
+    <span class="tool-chip">임베딩</span>
+    <span class="tool-chip">리트리버</span>
+    <span class="tool-chip">리랭커</span>
+    <span class="tool-chip">툴콜링</span>
+  </div>
+  <div style="margin-top: 28px;">
+    <p class="page-body" style="font-size: 15px; color: var(--muted);">슬라이드 PDF 다운로드 → 댓글의 오픈 카톡방 참고</p>
+  </div>
+  <div class="page-num">12</div>
+</div>
+
+<!-- PAGE 13 — 마무리 -->
+<div class="page" id="page-13">
+  <div class="page-glow"></div>
+  <span class="page-label">마무리</span>
+  <h1 class="page-title" style="font-size: 36px; margin-bottom: 28px;">
+    한 번 배우면<br><span>평생 써먹는 3가지 질문</span>
+  </h1>
+  <div class="step-list" style="gap: 14px;">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text" style="font-size: 16px;"><strong>왜 이런 이름이 붙었을까?</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text" style="font-size: 16px;"><strong>기존에 어떤 문제가 있었을까?</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text" style="font-size: 16px;"><strong>그 문제를 어떻게 해결했을까?</strong></div>
+    </div>
+  </div>
+  <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid #1e1e1e;">
+    <p class="page-body" style="font-size: 15px; color: var(--muted);">
+      도움이 되셨다면 <strong style="color: var(--text);">좋아요 · 댓글 · 구독 · 알림설정</strong> 부탁드립니다. 감사합니다.
+    </p>
+  </div>
+  <div class="page-num">13</div>
+</div>
+
+</body>
+</html>

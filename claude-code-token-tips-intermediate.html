@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>클로드 코드 토큰 절약 팁 — 중급편 23가지</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --yellow:   #FFB800;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+/* ── 페이지 기본 ── */
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: 52px 64px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.09) 0%, transparent 70%);
+}
+.page-glow-yellow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,184,0,0.07) 0%, transparent 70%);
+}
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #2a2a2a; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 레이블 ── */
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 18px; display: block;
+}
+.page-label-yellow {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--yellow);
+  margin-bottom: 18px; display: block;
+}
+
+/* ── 타이포그래피 ── */
+.page-title {
+  font-size: 48px; font-weight: 800; line-height: 1.08;
+  letter-spacing: -0.03em; color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--yellow); }
+.page-subtitle {
+  font-size: 19px; color: var(--subtext); line-height: 1.65;
+  margin-top: 18px; word-break: keep-all;
+}
+.page-heading {
+  font-size: 30px; font-weight: 800; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px; word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+.page-heading .hl-y { color: var(--yellow); }
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.85;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .hl { color: var(--accent); font-weight: 700; }
+.page-body .hl-y { color: var(--yellow); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12); color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 15px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── 불릿 ── */
+.bullet-list { display: flex; flex-direction: column; gap: 13px; list-style: none; }
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.65; word-break: keep-all;
+}
+.bullet-list li::before {
+  content: ''; flex-shrink: 0;
+  width: 6px; height: 6px; background: var(--accent);
+  border-radius: 50%; margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .hl { color: var(--accent); font-weight: 700; }
+.bullet-list li .hl-y { color: var(--yellow); font-weight: 700; }
+.bullet-list li code {
+  background: rgba(255,85,0,0.12); color: var(--accent);
+  padding: 1px 7px; border-radius: 5px;
+  font-size: 14px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── 스텝 ── */
+.step-list { display: flex; flex-direction: column; gap: 18px; }
+.step-item { display: flex; gap: 18px; align-items: flex-start; }
+.step-num {
+  flex-shrink: 0; width: 34px; height: 34px;
+  background: rgba(255,85,0,0.1); border: 1px solid rgba(255,85,0,0.3);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text { font-size: 16px; color: var(--subtext); line-height: 1.7; word-break: keep-all; }
+.step-text strong { color: var(--text); }
+.step-text .hl { color: var(--accent); font-weight: 700; }
+.step-text .hl-y { color: var(--yellow); font-weight: 700; }
+.step-text code {
+  background: rgba(255,85,0,0.12); color: var(--accent);
+  padding: 1px 7px; border-radius: 5px;
+  font-size: 14px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── 2컬럼 ── */
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+.split-col-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 12px; display: block;
+}
+
+/* ── 강조 숫자 ── */
+.big-number {
+  font-size: 96px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.big-label { font-size: 20px; color: var(--subtext); margin-top: 12px; word-break: keep-all; }
+.quote-text {
+  font-size: 28px; font-weight: 700; line-height: 1.5;
+  color: var(--text); word-break: keep-all;
+}
+.quote-text::before {
+  content: '"'; font-size: 52px; color: var(--accent);
+  line-height: 1; display: block; margin-bottom: 10px;
+}
+
+/* ── 테이블 ── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  padding: 11px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.05em;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 12px 16px; border-bottom: 1px solid #181818;
+  font-size: 15px; color: var(--subtext);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table .em { color: var(--text); font-weight: 700; }
+.data-table .ac { color: var(--accent); font-weight: 700; }
+.data-table .gr { color: var(--green); font-weight: 700; }
+.data-table .ye { color: var(--yellow); font-weight: 700; }
+
+/* ── 배지 ── */
+.badge {
+  display: inline-block; padding: 4px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+}
+.badge-ac { background: rgba(255,85,0,0.1); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-gr { background: rgba(0,255,135,0.08); color: var(--green); border: 1px solid rgba(0,255,135,0.25); }
+.badge-ye { background: rgba(255,184,0,0.1); color: var(--yellow); border: 1px solid rgba(255,184,0,0.3); }
+.badge-mu { background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid #2a2a2a; }
+
+/* ── 구분선 ── */
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 56px; }
+.divider-yellow { height: 1px; background: linear-gradient(90deg, var(--yellow), transparent); margin: 20px 0; width: 56px; }
+
+/* ── 통계 행 ── */
+.stats-row { display: flex; gap: 0; border: 1px solid #1a1a1a; border-radius: 10px; overflow: hidden; }
+.stat-box { flex: 1; padding: 24px 20px; text-align: center; border-right: 1px solid #1a1a1a; }
+.stat-box:last-child { border-right: none; }
+.stat-n { font-size: 40px; font-weight: 800; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-l { font-size: 13px; color: var(--muted); margin-top: 8px; word-break: keep-all; }
+
+/* ── tip 번호 배지 ── */
+.tip-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(255,184,0,0.12); border: 1px solid rgba(255,184,0,0.35);
+  font-size: 16px; font-weight: 800; color: var(--yellow);
+  margin-bottom: 16px; flex-shrink: 0;
+}
+
+/* ── 코드블록 ── */
+.code-block {
+  background: #0d0d0d; border: 1px solid #222;
+  border-radius: 10px; padding: 18px 22px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 14px; color: #aaa; line-height: 1.9;
+}
+.code-block .cm { color: #444; }
+.code-block .kw { color: var(--accent); }
+.code-block .st { color: var(--green); }
+.code-block .nu { color: var(--yellow); }
+
+/* ── 인용 박스 ── */
+.quote-box {
+  background: rgba(255,184,0,0.05); border-left: 3px solid var(--yellow);
+  border-radius: 0 10px 10px 0; padding: 16px 20px;
+  font-size: 16px; color: var(--subtext); line-height: 1.75;
+  font-style: italic; word-break: keep-all;
+}
+.quote-box strong { color: var(--text); font-style: normal; }
+
+
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body {
+    background: #0a0a0a !important;
+    padding: 16px;
+    gap: 0;
+  }
+  .page {
+    width: 100%;
+    min-height: 0;
+    height: calc(100vh - 32px);
+    border-radius: 8px;
+    box-shadow: none;
+    page-break-after: always;
+    break-after: page;
+    margin-bottom: 0;
+  }
+  .page:last-child {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+}
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; }
+  body { padding: 24px 16px; }
+  .page { padding: 40px 28px; }
+  .split-grid { grid-template-columns: 1fr; gap: 20px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 34px; }
+  .stats-row { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ PAGE 1 — 표지 ══════════════════════════════════════════════ -->
+<div class="page" id="p1">
+  <div class="page-glow-yellow"></div>
+  <span class="page-label-yellow">Claude Code · 토큰 절약 시리즈 · 중급편</span>
+  <h1 class="page-title">
+    Claude Code 토큰 사용량<br>
+    이제 <span>제대로</span> 줄여봅시다
+  </h1>
+  <p class="page-subtitle">
+    CLAUDE.md 최적화 · MCP 관리 · Compaction까지 —<br>
+    <strong style="color:var(--yellow)">중급 23가지</strong>, 지금 바로 시작합니다
+  </p>
+  <div class="divider-yellow" style="margin-top:28px;"></div>
+  <p class="page-body" style="margin-top:0;">
+    초급 19가지는 습관과 설정이었다면, 중급부터는 <strong>구조 자체를 바꿉니다.</strong><br>
+    하나씩 적용할수록 매 세션 토큰 소모가 눈에 띄게 달라집니다.
+  </p>
+  <div class="page-num">1</div>
+</div>
+
+<!-- ══ PAGE 2 — 전체 구성 ══════════════════════════════════════════ -->
+<div class="page" id="p2">
+  <span class="page-label">전체 구성</span>
+  <h2 class="page-heading">총 <span>52가지</span> 팁 — 중급편은 여기예요</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>난이도</th><th>개수</th><th>다루는 내용</th><th>상태</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="gr">초급</td>
+        <td class="em">19가지</td>
+        <td>설정 하나, 습관 하나. 개발자 아니어도 즉시 적용</td>
+        <td><span class="badge badge-gr">공개 완료</span></td>
+      </tr>
+      <tr>
+        <td class="ye">중급</td>
+        <td class="em">23가지</td>
+        <td>CLAUDE.md 최적화, MCP 관리, Compaction</td>
+        <td><span class="badge badge-ye">지금 공개</span></td>
+      </tr>
+      <tr>
+        <td class="ac">고급</td>
+        <td class="em">10가지</td>
+        <td>사전 인덱싱, 3 에이전트 팀 구조, 훅 자동화</td>
+        <td><span class="badge badge-mu">추후 공개</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="page-num">2</div>
+</div>
+
+<!-- ══ PAGE 3 — TIP 1 ══════════════════════════════════════════════ -->
+<div class="page" id="p3">
+  <div class="tip-badge">1</div>
+  <h2 class="page-heading"><code style="font-size:26px;">.claudeignore</code> 파일 <span>만들기</span></h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    클로드는 탐색 시 <strong>node_modules, .next, dist</strong> 같은 파일까지 전부 읽으려 해요.<br>
+    큰 프로젝트면 수십 기가 — 토큰이 순식간에 녹습니다.
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">프로젝트 루트에 생성</span>
+      <div class="code-block">
+        node_modules/<br>
+        .next/<br>
+        dist/<br>
+        build/<br>
+        *.log<br>
+        *.lock<br>
+        __pycache__/<br>
+        coverage/
+      </div>
+    </div>
+    <div>
+      <span class="split-col-label">활용 팁</span>
+      <ul class="bullet-list">
+        <li><strong>.gitignore처럼</strong> 클로드가 읽지 않을 파일 지정</li>
+        <li>"이 프로젝트 기반으로 <code>.claudeignore</code> 추천해줘" 하면 잘 만들어 줌</li>
+        <li>프로젝트 초반 한 번만 만들면 <span class="hl">계속 유효</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+<!-- ══ PAGE 4 — TIP 2 ══════════════════════════════════════════════ -->
+<div class="page" id="p4">
+  <div class="tip-badge">2</div>
+  <h2 class="page-heading">CLAUDE.md는 <span>200줄 이하로</span> 유지하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    CLAUDE.md는 세션 시작 때만 읽히는 게 아닙니다. <strong>매 메시지마다</strong> 읽혀요.
+  </p>
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-n" style="color:#ff3300;">5,000</div>
+      <div class="stat-l">장황한 CLAUDE.md 토큰</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-n" style="color:var(--green);">700</div>
+      <div class="stat-l">간결한 CLAUDE.md 토큰</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-n">4,300</div>
+      <div class="stat-l">메시지당 절약 토큰</div>
+    </div>
+  </div>
+  <ul class="bullet-list" style="margin-top:20px;">
+    <li>"이 프로젝트는..." 같은 <strong>서술형 문장 제거</strong></li>
+    <li>헤딩·리스트·테이블로 <strong>구조화</strong></li>
+    <li>규칙은 <strong>최소 단위로 축약</strong>, 코드 예시 과도 포함 금지</li>
+    <li>200줄 넘기 시작하면 <span class="hl">다이어트 타이밍</span></li>
+  </ul>
+  <div class="page-num">4</div>
+</div>
+
+<!-- ══ PAGE 5 — TIP 3 ══════════════════════════════════════════════ -->
+<div class="page" id="p5">
+  <div class="tip-badge">3</div>
+  <h2 class="page-heading">상세 지식은 <span>스킬로 분리하기</span></h2>
+  <p class="page-body" style="margin-bottom:22px;">
+    CLAUDE.md를 200줄 이하로 유지하면서 나머지 내용은 어디에? <strong>스킬 파일로 분리</strong>하세요.
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">추천 구조</span>
+      <div class="code-block">
+        <span class="cm"># 항상 로드</span><br>
+        CLAUDE.md<br><br>
+        <span class="cm"># 필요할 때만 로드</span><br>
+        docs/api-guide.md<br>
+        docs/db-guide.md<br>
+        docs/deploy-guide.md
+      </div>
+    </div>
+    <div>
+      <span class="split-col-label">왜 효과적인가</span>
+      <ul class="bullet-list">
+        <li>CLAUDE.md: <strong>항상</strong> 로드 → 핵심 규칙만</li>
+        <li>스킬 파일: <strong>필요할 때만</strong> 메모리 로드</li>
+        <li>세션당 최대 <span class="hl">15,000 토큰 절약</span> 가능</li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">5</div>
+</div>
+
+<!-- ══ PAGE 6 — TIP 4 ══════════════════════════════════════════════ -->
+<div class="page" id="p6">
+  <div class="tip-badge">4</div>
+  <h2 class="page-heading">CLAUDE.md에 <span>5가지 절약 규칙</span> 추가하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    직접 넣어두면 클로드가 <strong>스스로 낭비를 줄여요.</strong>
+  </p>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>이미 읽은 파일은 다시 확인하지 않는다</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>불필요한 도구 호출은 하지 않는다</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>가능한 도구 호출은 동시에 실행한다</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-text"><strong>20줄 이상의 불필요한 출력은 서브에이전트에 위임한다</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">5</div>
+      <div class="step-text"><strong>사용자가 이미 설명한 내용을 다시 반복하지 않는다</strong> — <span class="hl">1·5번이 특히 중요</span></div>
+    </div>
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+<!-- ══ PAGE 7 — TIP 5 ══════════════════════════════════════════════ -->
+<div class="page" id="p7">
+  <div class="tip-badge">5</div>
+  <h2 class="page-heading">CLAUDE.md에 <span>이미 결정된 내용</span> 적어두기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    한 번 저장해두면 <strong>다시는 프롬프트로 타이핑하지 않아도 됩니다.</strong>
+  </p>
+  <ul class="bullet-list">
+    <li><strong>안정적인 아키텍처 결정들</strong> — 이미 정해진 방향</li>
+    <li><strong>코딩 규칙과 컨벤션</strong> — 매번 설명할 필요 없음</li>
+    <li><strong>빌드·테스트·배포 명령어</strong> — 자주 묻는 것들</li>
+    <li><strong>자주 하는 실수와 해결책</strong> — 반복 실수 방지</li>
+  </ul>
+  <div class="quote-box" style="margin-top:24px;">
+    이 파일이 탄탄할수록 매번 타이핑해야 하는 프롬프트가 효과적으로 줄어듭니다.<br>
+    <strong>단, 자동 학습 설정 시 파일이 너무 길어지지 않는지 주기적으로 확인하세요.</strong>
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+<!-- ══ PAGE 8 — TIP 6 ══════════════════════════════════════════════ -->
+<div class="page" id="p8">
+  <div class="tip-badge">6</div>
+  <h2 class="page-heading"><code style="font-size:26px;">@</code>로 파일 전체 참조 <span>지양하기</span></h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    <code>@</code> 기호로 파일을 참조하면 해당 파일 내용 <strong>전체</strong>가 컨텍스트에 포함됩니다.
+  </p>
+  <table class="data-table">
+    <thead>
+      <tr><th>파일 크기</th><th>참조 방식</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="gr">500줄 이하</td>
+        <td>전체 참조 가능</td>
+      </tr>
+      <tr>
+        <td class="ye">500 ~ 2,000줄</td>
+        <td>필요한 구간만 지정</td>
+      </tr>
+      <tr>
+        <td class="ac">2,000줄 이상</td>
+        <td>함수·클래스 단위로 분리해서 참조</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="split-grid" style="margin-top:20px;">
+    <div style="background:#110000; border:1px solid #2a0000; border-radius:10px; padding:14px 18px;">
+      <p style="font-size:13px; color:#cc5555; font-weight:700; margin-bottom:6px;">❌ 비효율</p>
+      <p style="font-size:15px; color:#cc8888;">"전체 레포 보고 버그 찾아봐"</p>
+    </div>
+    <div style="background:#001108; border:1px solid #003318; border-radius:10px; padding:14px 18px;">
+      <p style="font-size:13px; color:var(--green); font-weight:700; margin-bottom:6px;">✅ 효율</p>
+      <p style="font-size:15px; color:#88ccaa;">"auth.js의 verifyUser 함수 확인해줘"</p>
+    </div>
+  </div>
+  <div class="page-num">8</div>
+</div>
+
+<!-- ══ PAGE 9 — TIP 7 ══════════════════════════════════════════════ -->
+<div class="page" id="p9">
+  <div class="tip-badge">7</div>
+  <h2 class="page-heading"><span>60% 시점</span>에 수동으로 압축하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    클로드는 컨텍스트 95% 차면 자동 압축(compaction)을 해요. 하지만 그때는 이미 <strong>컨텍스트 품질이 상당히 저하된 상태</strong>입니다.
+  </p>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><code>/context</code> 명령어로 사용률 확인 → <strong>60% 도달 시</strong> 수동으로 대응</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text">보존할 내용을 함께 지시하며 <code>/compact</code> 실행</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text">압축을 3~4번 해야 할 정도로 길어지면 <strong>세션 요약 후 <code>/clear</code></strong> 후 새로 시작</div>
+    </div>
+  </div>
+  <div class="quote-box" style="margin-top:20px;">
+    "/compact 실행해줘. 현재 구현 중인 로그인 기능의 핵심 로직과 발생한 에러 내역은 반드시 보존해줘."
+  </div>
+  <div class="page-num">9</div>
+</div>
+
+<!-- ══ PAGE 10 — TIP 8 ══════════════════════════════════════════════ -->
+<div class="page" id="p10">
+  <div class="tip-badge">8</div>
+  <h2 class="page-heading">자리 비우기 전에 <span>압축하거나 클리어</span>하기</h2>
+  <p class="page-body" style="margin-bottom:24px;">
+    화장실 다녀오거나 커피 한 잔 마시러 자리를 비우는 것, <strong>토큰 소비에 영향을 줍니다.</strong>
+  </p>
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-n">5분</div>
+      <div class="stat-l">캐시 만료 시간</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-n" style="color:#ff3300;">전부</div>
+      <div class="stat-l">5분 후 돌아오면 처음부터 재처리</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-n" style="color:var(--green);">✓</div>
+      <div class="stat-l">나가기 전 /compact 또는 /clear</div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top:20px;">
+    갑자기 사용량이 확 오르는 느낌이 드는 게 바로 <span class="hl">캐시 만료</span> 때문입니다.<br>
+    자리 비울 거라면 반드시 <code>/compact</code>나 <code>/clear</code> 먼저.
+  </p>
+  <div class="page-num">10</div>
+</div>
+
+<!-- ══ PAGE 11 — TIP 9 ══════════════════════════════════════════════ -->
+<div class="page" id="p11">
+  <div class="tip-badge">9</div>
+  <h2 class="page-heading">셸 명령어의 <span>긴 출력 주의</span>하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    클로드가 셸 명령어를 실행하면 <strong>전체 출력이 컨텍스트 윈도우로 그대로 들어옵니다.</strong>
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">위험한 패턴</span>
+      <ul class="bullet-list">
+        <li>커밋 200개짜리 <code>git log</code></li>
+        <li>verbose 옵션 켠 <strong>전체 테스트 결과</strong></li>
+        <li>빌드 경고 메시지 <strong>가득한 로그</strong></li>
+      </ul>
+    </div>
+    <div>
+      <span class="split-col-label">대응 방법</span>
+      <ul class="bullet-list">
+        <li>"전체 테스트" → <strong>"auth 모듈 테스트만"</strong></li>
+        <li>훅으로 출력을 <code>head</code>/<code>tail</code>로 <strong>자동 상한선</strong> 설정</li>
+        <li>필요 없는 명령어는 해당 프로젝트에서 <strong>권한 거부</strong></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">11</div>
+</div>
+
+<!-- ══ PAGE 12 — TIP 10 ══════════════════════════════════════════════ -->
+<div class="page" id="p12">
+  <div class="tip-badge">10</div>
+  <h2 class="page-heading">Extended Thinking <span>기능 관리</span>하기</h2>
+  <p class="page-body" style="margin-bottom:24px;">
+    눈에 보이지 않아서 더 무서운 토큰 낭비입니다.
+  </p>
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-n" style="color:#ff3300;">30,000</div>
+      <div class="stat-l">Extended Thinking 최대 토큰</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-n">기본</div>
+      <div class="stat-l">활성화 상태로 시작</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-n" style="color:var(--green);">/config</div>
+      <div class="stat-l">설정 변경 방법</div>
+    </div>
+  </div>
+  <ul class="bullet-list" style="margin-top:20px;">
+    <li>단순 파일 수정인데도 <strong>3만 토큰을 생각에 쓸 수 있음</strong></li>
+    <li>복잡한 아키텍처 설계·깊은 디버깅 → <span class="hl">켜두기</span></li>
+    <li>단순한 작업 → <span class="hl" style="color:var(--green);">꺼두기</span></li>
+    <li><code>/config</code> 또는 환경변수로 <strong>thinking 예산 낮추기</strong> 가능</li>
+  </ul>
+  <div class="page-num">12</div>
+</div>
+
+<!-- ══ PAGE 13 — TIP 11 ══════════════════════════════════════════════ -->
+<div class="page" id="p13">
+  <div class="tip-badge">11</div>
+  <h2 class="page-heading">MCP 서버 <span>최소화하기</span></h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    MCP 서버를 연결하면 <strong>매 메시지마다</strong> 해당 서버의 모든 도구 정의가 컨텍스트에 로드됩니다.
+  </p>
+  <table class="data-table">
+    <thead>
+      <tr><th>MCP 서버</th><th>토큰 소비 (메시지당)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="em">Playwright MCP</td>
+        <td class="ac">17,600 토큰</td>
+      </tr>
+      <tr>
+        <td class="em">Supabase MCP 추가</td>
+        <td class="ac">+20,900 토큰</td>
+      </tr>
+      <tr>
+        <td class="em">둘 다 연결 시</td>
+        <td style="color:#ff3300; font-weight:800;">38,500 토큰/메시지</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="page-body" style="margin-top:16px;">
+    아무 말 안 하고 엔터만 쳐도 기본으로 38,500 토큰. <code>/mcp</code>로 지금 바로 확인해보세요.<br>
+    <span class="hl">안 쓰는 서버 3개만 끊어도 체감이 확 달라집니다.</span>
+  </p>
+  <div class="page-num">13</div>
+</div>
+
+<!-- ══ PAGE 14 — TIP 12 ══════════════════════════════════════════════ -->
+<div class="page" id="p14">
+  <div class="tip-badge">12</div>
+  <h2 class="page-heading">MCP <span>tool search 옵션</span> 설정하기</h2>
+  <p class="page-body" style="margin-bottom:24px;">
+    MCP 서버를 여러 개 사용하는 분들께 특히 유용한 팁입니다.
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">옵션 설명</span>
+      <ul class="bullet-list">
+        <li>기본값 <code>auto</code>: MCP 도구가 컨텍스트의 <strong>10% 초과 시</strong>에만 발동</li>
+        <li><code>true</code>로 설정: <strong>항상</strong> tool search 활성화</li>
+        <li>여러 MCP 서버 + 컨텍스트 관리 고민 → <span class="hl">true 권장</span></li>
+      </ul>
+    </div>
+    <div>
+      <span class="split-col-label">적용 대상</span>
+      <ul class="bullet-list">
+        <li>MCP 서버를 3개 이상 연결한 경우</li>
+        <li>자주 컨텍스트 부족을 느끼는 경우</li>
+        <li>상세 설정은 <strong>공식 문서 참고</strong></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">14</div>
+</div>
+
+<!-- ══ PAGE 15 — TIP 13 ══════════════════════════════════════════════ -->
+<div class="page" id="p15">
+  <div class="tip-badge">13</div>
+  <h2 class="page-heading"><span>4단계로</span> MCP 서버 줄이기</h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>전체 목록화</strong> — <code>~/.claude/settings.json</code>의 <code>mcpServers</code> 키 확인 후 전부 적기</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>도구 수 확인</strong> — 각 서버에 어떤 도구가 있는지, 설명이 얼마나 장황한지 체크</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>토큰 비용 추정</strong> — 예상 토큰 = <span class="hl">(도구 수 × 200) + (설명 글자 수 ÷ 4)</span></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-text"><strong>상위 오버헤드 서버 제거</strong> — 비용 내림차순 정렬 시 2~3개가 전체 대부분 차지, <span class="hl">그것부터 정리</span></div>
+    </div>
+  </div>
+  <div class="page-num">15</div>
+</div>
+
+<!-- ══ PAGE 16 — TIP 14 ══════════════════════════════════════════════ -->
+<div class="page" id="p16">
+  <div class="tip-badge">14</div>
+  <h2 class="page-heading">글로벌 vs 프로젝트 레벨 <span>MCP 분리</span>하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    모든 MCP를 글로벌에 넣으면 <strong>가벼운 프로젝트에서도 전부 로드됩니다.</strong>
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">글로벌 설정 (~/.claude/settings.json)</span>
+      <div style="background:#001108; border:1px solid #003318; border-radius:10px; padding:14px 18px;">
+        <p style="font-size:15px; color:#88ccaa; line-height:1.7;">
+          Filesystem MCP <strong>하나만</strong><br>
+          <span style="color:#444; font-size:13px;">거의 모든 작업에 필요하니까</span>
+        </p>
+      </div>
+    </div>
+    <div>
+      <span class="split-col-label">프로젝트 설정 (.claude/settings.json)</span>
+      <div style="background:#0d0800; border:1px solid #2a1a00; border-radius:10px; padding:14px 18px;">
+        <p style="font-size:15px; color:#ccaa66; line-height:1.7;">
+          DB MCP → DB 프로젝트에만<br>
+          Playwright MCP → 프론트 프로젝트에만
+        </p>
+      </div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top:16px;">
+    백엔드 프로젝트에서 Playwright가 로드되는 <span class="hl">낭비가 사라집니다.</span>
+  </p>
+  <div class="page-num">16</div>
+</div>
+
+<!-- ══ PAGE 17 — TIP 15 ══════════════════════════════════════════════ -->
+<div class="page" id="p17">
+  <div class="tip-badge">15</div>
+  <h2 class="page-heading"><span>분산 메모리 구조</span> 만들기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    CLAUDE.md를 <strong>"데이터가 어디 있는지 알려주는 인덱스"</strong>로 활용하세요.
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">구조 예시</span>
+      <div class="code-block">
+        <span class="cm"># 항상 로드</span><br>
+        CLAUDE.md<br>
+        <span class="cm"># 필요시만</span><br>
+        docs/api-guide.md<br>
+        docs/db-guide.md<br>
+        docs/deploy-guide.md
+      </div>
+    </div>
+    <div>
+      <span class="split-col-label">3가지 장점</span>
+      <ul class="bullet-list">
+        <li>기본 컨텍스트가 <strong>훨씬 가벼워짐</strong></li>
+        <li>기능별 분리로 <strong>유지보수 쉬워짐</strong></li>
+        <li>필요한 정보를 <strong>더 빠르고 정확하게</strong> 찾음</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote-box" style="margin-top:16px;">
+    CLAUDE.md에 명시: <strong>"API 관련 작업이 필요하면 docs/api-guide.md를 읽어라."</strong>
+  </div>
+  <div class="page-num">17</div>
+</div>
+
+<!-- ══ PAGE 18 — TIP 16 ══════════════════════════════════════════════ -->
+<div class="page" id="p18">
+  <div class="tip-badge">16</div>
+  <h2 class="page-heading">대규모 작업 후 <span>그냥 /clear 하지 않기</span></h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    컨텍스트가 너무 커지면? 날리기 전에 <strong>저장하고 이어받기</strong>를 하세요.
+  </p>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text">
+        <strong>진행 상황 저장</strong> — "지금까지 진행한 내용을 <code>progress.md</code>로 정리해줘. 완료된 것, 진행 중, 다음 단계 포함해서."
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>컨텍스트 초기화</strong> — <code>/clear</code>로 깨끗하게 리셋</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>이어서 작업</strong> — "@progress.md 읽고 이어서 작업 계속해줘."</div>
+    </div>
+  </div>
+  <div class="page-num">18</div>
+</div>
+
+<!-- ══ PAGE 19 — TIP 17 ══════════════════════════════════════════════ -->
+<div class="page" id="p19">
+  <div class="tip-badge">17</div>
+  <h2 class="page-heading">Projects에 <span>반복 파일 업로드</span>하기</h2>
+  <p class="page-body" style="margin-bottom:24px;">
+    같은 PDF나 문서를 여러 채팅에서 반복 업로드하면 <strong>매번 토큰으로 변환</strong>됩니다.
+  </p>
+  <div class="split-grid">
+    <div>
+      <div style="background:#110000; border:1px solid #2a0000; border-radius:10px; padding:18px 20px;">
+        <p style="font-size:13px; color:#cc5555; font-weight:700; margin-bottom:8px;">❌ 반복 업로드</p>
+        <p style="font-size:15px; color:#cc8888; line-height:1.7;">
+          10번 업로드 = <strong style="color:#ff3300;">10번 토큰 소모</strong><br>
+          매 채팅마다 처음부터 처리
+        </p>
+      </div>
+    </div>
+    <div>
+      <div style="background:#001108; border:1px solid #003318; border-radius:10px; padding:18px 20px;">
+        <p style="font-size:13px; color:var(--green); font-weight:700; margin-bottom:8px;">✅ Projects 활용</p>
+        <p style="font-size:15px; color:#88ccaa; line-height:1.7;">
+          한 번 업로드 → <strong style="color:var(--green);">캐시 참조</strong><br>
+          추가 토큰 소모 없음
+        </p>
+      </div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top:16px;">
+    claude.ai 웹의 Projects 기능 — 반복 참고 문서가 있다면 <span class="hl">반드시 활용하세요.</span>
+  </p>
+  <div class="page-num">19</div>
+</div>
+
+<!-- ══ PAGE 20 — TIP 18 ══════════════════════════════════════════════ -->
+<div class="page" id="p20">
+  <div class="tip-badge">18</div>
+  <h2 class="page-heading"><span>플랜 모드</span> 먼저 활용하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    토큰 낭비의 최대 원인 = <strong>잘못된 방향으로 코드를 잔뜩 작성하고 전부 버리는 상황.</strong>
+  </p>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>Shift+Tab 2번</strong>으로 플랜 모드 진입</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text">클로드가 <strong>어떤 파일을 수정할지, 어떤 순서로 할지, 리스크는 뭔지</strong> 아웃라인 작성</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text">확인하고 승인하면 <strong>그때 실행으로 넘어감</strong></div>
+    </div>
+  </div>
+  <div class="quote-box" style="margin-top:20px;">
+    CLAUDE.md 추가 권장: <strong>"95% 확신이 생기기 전에는 어떤 변경도 하지 말아줘. 그 확신에 도달할 때까지 추가 질문을 해줘."</strong>
+  </div>
+  <div class="page-num">20</div>
+</div>
+
+<!-- ══ PAGE 21 — TIP 19 ══════════════════════════════════════════════ -->
+<div class="page" id="p21">
+  <div class="tip-badge">19</div>
+  <h2 class="page-heading">상태 표시줄 <span>(Status Line)</span> 설정하기</h2>
+  <p class="page-body" style="margin-bottom:24px;">
+    터미널 하단에 실시간으로 현황을 띄워두세요.
+  </p>
+  <div style="background:#0d0d0d; border:1px solid #222; border-radius:10px; padding:24px 28px;">
+    <p style="font-family:'SF Mono','Fira Code',monospace; font-size:14px; color:#666; margin-bottom:6px;">터미널 하단 표시 예시</p>
+    <div style="display:flex; gap:24px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+      <div style="text-align:center;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">현재 모델</div>
+        <div style="font-size:15px; color:var(--yellow); font-weight:700;">claude-sonnet-4-6</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">컨텍스트 사용률</div>
+        <div style="font-size:15px; color:var(--accent); font-weight:700;">▓▓▓▓▓▓░░░░ 62%</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">토큰 수</div>
+        <div style="font-size:15px; color:var(--text); font-weight:700;">124,800 / 200,000</div>
+      </div>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top:16px;">
+    터미널에서 <code>/status line</code> 입력 후 설정 적용. <span class="hl">압축 타이밍을 잡기 훨씬 쉬워집니다.</span>
+  </p>
+  <div class="page-num">21</div>
+</div>
+
+<!-- ══ PAGE 22 — TIP 20 ══════════════════════════════════════════════ -->
+<div class="page" id="p22">
+  <div class="tip-badge">20</div>
+  <h2 class="page-heading"><span>ccusage</span>로 사용량 정밀 추적하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    대시보드 수동 확인이 번거롭다면 <strong>ccusage</strong>를 설치하세요.
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">설치</span>
+      <div class="code-block">npm install -g @ryoppippi/ccusage</div>
+      <div style="margin-top:16px;">
+        <span class="split-col-label">주요 명령어</span>
+        <div class="code-block">
+          ccusage daily<br>
+          ccusage monthly<br>
+          ccusage blocks --live<br>
+          ccusage daily --breakdown
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="split-col-label">할 수 있는 것</span>
+      <ul class="bullet-list">
+        <li>오늘 토큰 소비량 + <strong>비용 분석</strong></li>
+        <li>5시간 빌링 윈도우 <strong>실시간 모니터링</strong></li>
+        <li>모델별 <strong>비용 분석</strong></li>
+        <li>날짜 범위 필터로 <strong>특정 기간 추적</strong></li>
+        <li>갑자기 토큰 많이 나간 날 <span class="hl">원인 추적</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">22</div>
+</div>
+
+<!-- ══ PAGE 23 — TIP 21 ══════════════════════════════════════════════ -->
+<div class="page" id="p23">
+  <div class="tip-badge">21</div>
+  <h2 class="page-heading">토큰 사용량 확인하는 <span>3가지 방법</span></h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text">
+        <strong><code>/context</code> 명령어</strong> — 컴포넌트별 토큰 사용량<br>
+        <span style="font-size:14px; color:var(--muted);">시스템 프롬프트 · MCP 도구 · 메모리 파일 · 대화 메시지 각각 확인</span>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text">
+        <strong>로그 파일 직접 확인</strong> — <code>~/.claude/projects/</code> 폴더의 JSONL<br>
+        <span style="font-size:14px; color:var(--muted);">각 메시지의 <code>usage</code> 필드 → <code>input_tokens</code>, <code>output_tokens</code> 값</span>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text">
+        <strong>웹 토큰 계산기</strong> — CLAUDE.md가 실제로 몇 토큰인지 확인<br>
+        <span style="font-size:14px; color:var(--muted);">token-counter.app/anthropic · claude-tokenizer.vercel.app</span>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">23</div>
+</div>
+
+<!-- ══ PAGE 24 — TIP 22 ══════════════════════════════════════════════ -->
+<div class="page" id="p24">
+  <div class="tip-badge">22</div>
+  <h2 class="page-heading">툴은 <span>필요한 것만</span> 연동하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    서브에이전트·MCP·훅·커스텀 커맨드를 이것저것 설치하다 보면,<br>
+    실수로 <strong>전역 레벨에서 연동</strong>해버리면 모든 프로젝트에서 컨텍스트를 차지합니다.
+  </p>
+  <div style="background:rgba(255,184,0,0.06); border:1px solid rgba(255,184,0,0.2); border-radius:10px; padding:24px 28px;">
+    <p style="font-size:20px; font-weight:800; color:var(--yellow); margin-bottom:12px;">지금 당장 점검하세요</p>
+    <ul class="bullet-list">
+      <li>현재 사용 중인 확장 기능 <strong>목록 확인</strong></li>
+      <li>최근 2주 동안 <strong>실제로 사용한 것만</strong> 남기기</li>
+      <li><span class="hl-y">"나중에 쓸 수도 있으니까"</span>는 토큰 낭비의 핑계</li>
+    </ul>
+  </div>
+  <div class="page-num">24</div>
+</div>
+
+<!-- ══ PAGE 25 — TIP 23 ══════════════════════════════════════════════ -->
+<div class="page" id="p25">
+  <div class="tip-badge">23</div>
+  <h2 class="page-heading">서브에이전트 비용 <span>제대로 인식</span>하기</h2>
+  <p class="page-body" style="margin-bottom:20px;">
+    에이전트 워크플로우는 단일 세션 대비 최대 <strong style="color:#ff3300;">10배</strong> 더 토큰을 사용해요.<br>
+    각 서브에이전트가 깨어날 때마다 <strong>자신만의 전체 컨텍스트를 다시 로드</strong>하기 때문입니다.
+  </p>
+  <div class="split-grid">
+    <div>
+      <span class="split-col-label">현명하게 쓰는 방법</span>
+      <ul class="bullet-list">
+        <li><strong>단발성 작업에만</strong> 활용</li>
+        <li>탐색·리서치 작업 위임</li>
+        <li>20줄 이상의 분석 작업</li>
+      </ul>
+    </div>
+    <div>
+      <span class="split-col-label">모델 선택 팁</span>
+      <ul class="bullet-list">
+        <li>단순 작업은 <span class="hl-y" style="color:var(--green);">Haiku</span>로 위임</li>
+        <li>Haiku = Sonnet·Opus보다 훨씬 저렴</li>
+        <li>에이전트 팀은 <span class="hl">정말 필요할 때만</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">25</div>
+</div>
+
+<!-- ══ PAGE 26 — 핵심 3가지 ══════════════════════════════════════════ -->
+<div class="page" id="p26">
+  <div class="page-glow-yellow"></div>
+  <span class="page-label-yellow">지금 당장 시작하세요</span>
+  <h2 class="page-heading">부담스러우면 <span>이 3가지부터</span></h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num" style="background:rgba(255,184,0,0.12); border-color:rgba(255,184,0,0.35); color:var(--yellow);">1</div>
+      <div class="step-text">
+        <strong><code>.claudeignore</code> 파일 만들기</strong><br>
+        <span style="color:var(--muted);">한 번 만들면 계속 씁니다</span>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num" style="background:rgba(255,184,0,0.12); border-color:rgba(255,184,0,0.35); color:var(--yellow);">2</div>
+      <div class="step-text">
+        <strong>CLAUDE.md 다이어트</strong><br>
+        <span style="color:var(--muted);">200줄 넘어가는 분들, 지금 바로 확인</span>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num" style="background:rgba(255,184,0,0.12); border-color:rgba(255,184,0,0.35); color:var(--yellow);">3</div>
+      <div class="step-text">
+        <strong>MCP 서버 정리</strong><br>
+        <span style="color:var(--muted);"><code>/mcp</code> 실행 → 안 쓰는 것 바로 끊기</span>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">26</div>
+</div>
+
+<!-- ══ PAGE 27 — 다음 편 예고 ══════════════════════════════════════════ -->
+<div class="page" id="p27">
+  <div class="page-glow"></div>
+  <span class="page-label">다음 편 예고 — 고급편</span>
+  <h2 class="page-heading">다음엔 <span>수십 배</span> 절약하는 고급 기법</h2>
+  <ul class="bullet-list" style="margin-bottom:28px;">
+    <li><strong>qmd 사전 인덱싱</strong> — 파일 탐색 토큰 원천 차단</li>
+    <li><strong>3 에이전트 팀 구조</strong> — 비용 줄이면서 품질 높이기</li>
+    <li><strong>훅 활용법</strong> — 반복 작업 자동화로 프롬프트 0개</li>
+    <li>제대로 적용하면 <span class="hl">세션당 수십 배</span> 절약 가능</li>
+  </ul>
+  <div style="border:1px solid #1e1e1e; border-radius:10px; padding:20px 24px; display:flex; align-items:center; gap:20px;">
+    <div style="font-size:40px; line-height:1;">🔔</div>
+    <div>
+      <p style="font-size:17px; font-weight:700; color:var(--text); margin-bottom:4px;">구독 + 알림 설정해두세요</p>
+      <p style="font-size:15px; color:var(--muted);">자료 PDF는 댓글 오픈카톡방에서 다운로드 가능합니다</p>
+    </div>
+  </div>
+  <div class="page-num">27</div>
+</div>
+
+</body>
+</html>
