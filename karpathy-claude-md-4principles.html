@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>65줄 CLAUDE.md가 10만 스타를 받은 이유 — 카파시의 4원칙</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.10) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 44px; font-weight: 800; line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 19px; color: var(--subtext); line-height: 1.7;
+  margin-top: 20px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 30px; font-weight: 700; line-height: 1.25;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.85;
+  word-break: keep-all;
+}
+.page-body + .page-body { margin-top: 14px; }
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12);
+  color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 15px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 10px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+.step-list {
+  display: flex; flex-direction: column; gap: 18px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 34px; height: 34px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all;
+  padding-top: 4px;
+}
+.step-text strong { color: var(--text); }
+
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  align-items: stretch;
+}
+.split-col {
+  background: var(--surface);
+  border: 1px solid #1f1f1f;
+  border-radius: 10px;
+  padding: 22px 24px;
+  display: flex; flex-direction: column;
+}
+.split-col.bad { border-color: rgba(180,60,60,0.25); }
+.split-col.good { border-color: rgba(255,85,0,0.35); }
+.split-col-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 12px; display: block;
+}
+.split-col.bad .split-col-label { color: #d05858; }
+.split-col.good .split-col-label { color: var(--accent); }
+.split-col-body {
+  font-size: 15px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all;
+}
+.split-col-body strong { color: var(--text); }
+
+.big-number {
+  font-size: 96px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 16px;
+  word-break: keep-all; line-height: 1.6;
+}
+
+.quote-text {
+  font-size: 26px; font-weight: 700; line-height: 1.55;
+  color: var(--text); word-break: keep-all;
+}
+.quote-text::before {
+  content: none;
+}
+.quote-attr {
+  font-size: 14px; color: var(--muted); margin-top: 18px;
+  letter-spacing: 0.05em;
+}
+
+.code-block {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 16px 18px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px; line-height: 1.65;
+  color: #ccc;
+  overflow-x: auto;
+  white-space: pre;
+  display: block;
+  margin: 0;
+  tab-size: 2;
+}
+.code-block code {
+  font-family: inherit;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.code-block .kw { color: var(--accent); }
+.code-block .str { color: var(--green); }
+.code-block .cm { color: #555; }
+
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 22px 0; width: 80px; }
+
+.principle-tag {
+  display: inline-block;
+  font-size: 13px; font-weight: 800; letter-spacing: 0.1em;
+  color: var(--accent);
+  border: 1px solid rgba(255,85,0,0.4);
+  background: rgba(255,85,0,0.08);
+  padding: 5px 14px;
+  border-radius: 20px;
+  margin-bottom: 18px;
+}
+
+.callout {
+  margin-top: 24px;
+  padding: 18px 22px;
+  background: rgba(255,85,0,0.06);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  font-size: 16px; color: var(--text); line-height: 1.7;
+  word-break: keep-all;
+}
+.callout strong { color: var(--accent); }
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 20px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 표지 -->
+<div class="page" id="page-1">
+  <div class="page-glow"></div>
+  <span class="page-label">Andrej Karpathy · CLAUDE.md</span>
+  <h1 class="page-title">
+    단 65줄짜리 CLAUDE.md가<br>
+    깃헙 <span>10만 스타</span>를 받았습니다
+  </h1>
+  <p class="page-subtitle">프레임워크도, 라이브러리도 아닙니다. 그냥 텍스트 파일 하나입니다.<br>그런데 이 CLAUDE.md 파일 하나면 클로드 코드의 성능이 드라마틱하게 올라갑니다.</p>
+  <div class="page-num">01</div>
+</div>
+
+<!-- PAGE 3 — 카파시가 짚은 문제 -->
+<div class="page" id="page-3">
+  <span class="page-label">The Problems</span>
+  <h2 class="page-heading">카파시가 짚은 <span>AI의 3가지 고질병</span></h2>
+  <ul class="bullet-list">
+    <li><strong>잘못된 가정을 합니다</strong> — 묻지도 않고 멋대로 해석한 뒤 그대로 달려갑니다.</li>
+    <li><strong>코드를 부풀립니다</strong> — 간단한 일을 1000줄짜리 추상화로 만들고, 죽은 코드를 치우지 않습니다.</li>
+    <li><strong>코드를 멋대로 고칩니다</strong> — 부탁하지도 않은 옆 코드를 바꾸고 주석을 지웁니다.</li>
+  </ul>
+  <div class="callout">
+    <strong>카파시의 결론:</strong> "명령하지 말고, 성공 기준을 주고 지켜보세요."
+  </div>
+  <div class="page-num">03</div>
+</div>
+
+<!-- PAGE 5 — 4원칙 개요 -->
+<div class="page" id="page-5">
+  <span class="page-label">The Solution</span>
+  <h2 class="page-heading">단 65줄에 담긴 <span>4가지 원칙</span></h2>
+  <ul class="bullet-list">
+    <li><strong>① Think Before Coding</strong> — 가정하지 말고, 트레이드오프를 드러내세요.</li>
+    <li><strong>② Simplicity First</strong> — 문제를 푸는 최소한의 코드만 짜세요.</li>
+    <li><strong>③ Surgical Changes</strong> — 꼭 필요한 곳만 수술하듯 고치세요.</li>
+    <li><strong>④ Goal-Driven Execution</strong> — 성공 기준을 정의하고, 검증될 때까지 반복하세요.</li>
+  </ul>
+  <p class="page-body" style="margin-top: 22px;">
+    이 4개의 원칙이 카파시의 X 글을 코드 레벨로 풀어낸 결과입니다.<br>
+    이제 하나씩 뜯어보겠습니다.
+  </p>
+  <div class="page-num">05</div>
+</div>
+
+<!-- PAGE 6 — 원칙 1 정의 -->
+<div class="page" id="page-6">
+  <span class="principle-tag">PRINCIPLE 01</span>
+  <h2 class="page-heading">Think Before Coding<br><span>코딩하기 전에 먼저 생각하세요</span></h2>
+  <div class="quote-text" style="font-size: 22px;">
+    Don't assume.<br>
+    Don't hide confusion.<br>
+    Surface tradeoffs.
+  </div>
+  <p class="page-body" style="margin-top: 22px;">
+    가정하지 마세요. 혼란을 숨기지 마세요. <span class="highlight">트레이드오프를 드러내세요.</span><br>
+    AI에게 모호한 요청을 하면 묻지 않고 자기 마음대로 해석한 뒤 코딩을 시작해버립니다.
+  </p>
+  <div class="page-num">06</div>
+</div>
+
+<!-- PAGE 7 — 원칙 1 예시 split -->
+<div class="page" id="page-7">
+  <span class="page-label">Example · "로그인 기능 추가해줘"</span>
+  <h2 class="page-heading" style="font-size: 24px; margin-bottom: 20px;">같은 요청, 두 가지 반응</h2>
+  <div class="split-grid">
+    <div class="split-col bad">
+      <span class="split-col-label">❌ 원칙 없는 AI</span>
+      <div class="split-col-body">
+        "알겠습니다. <strong>JWT 기반 인증</strong>으로 구현했습니다."<br><br>
+        → 코드 200줄 와르르 출력<br>
+        → 그런데 회사는 OAuth만 쓰고 있습니다<br>
+        → <strong>처음부터 다시 짜야 합니다</strong>
+      </div>
+    </div>
+    <div class="split-col good">
+      <span class="split-col-label">✓ 원칙 적용된 AI</span>
+      <div class="split-col-body">
+        "방식이 여러 가지 있는데 어느 쪽으로 갈까요?<br>
+        1. JWT는 stateless라 SPA에 적합<br>
+        2. 세션은 보안 관리가 쉬움<br>
+        3. OAuth는 외부 인증 활용<br><br>
+        프로젝트에 <strong>next-auth</strong>가 깔려 있어 OAuth+세션이 자연스러울 것 같은데, 맞나요?"
+      </div>
+    </div>
+  </div>
+  <div class="page-num">07</div>
+</div>
+
+<!-- PAGE 8 — 원칙 2 정의 -->
+<div class="page" id="page-8">
+  <span class="principle-tag">PRINCIPLE 02</span>
+  <h2 class="page-heading">Simplicity First<br><span>단순함이 먼저입니다</span></h2>
+  <div class="quote-text" style="font-size: 22px;">
+    Minimum code that solves the problem.<br>
+    Nothing speculative.
+  </div>
+  <p class="page-body" style="margin-top: 22px;">
+    문제를 해결하는 <strong>최소한의 코드</strong>만 짜세요. <span class="highlight">추측성 코드는 금지입니다.</span><br>
+    이 원칙이 잡는 것은 AI의 또 다른 고질병 — <strong>과설계</strong>입니다.
+  </p>
+  <div class="page-num">08</div>
+</div>
+
+<!-- PAGE 9 — 원칙 2 예시 split (코드) -->
+<div class="page" id="page-9" style="min-height: 560px;">
+  <span class="page-label">Example · "두 숫자 더하는 함수"</span>
+  <h2 class="page-heading" style="font-size: 24px; margin-bottom: 20px;">같은 요청, 두 가지 결과물</h2>
+  <div class="split-grid">
+    <div class="split-col bad">
+      <span class="split-col-label">❌ 원칙 없는 AI</span>
+<pre class="code-block" style="margin-top: 8px;"><span class="kw">interface</span> Calculator&lt;T&gt; {
+  calculate(a: T, b: T): T;
+}
+
+<span class="kw">class</span> AdditionStrategy
+  <span class="kw">implements</span> Calculator&lt;number&gt; {
+  calculate(a: number, b: number) {
+    <span class="kw">return</span> a + b;
+  }
+}
+
+<span class="kw">const</span> adder = <span class="kw">new</span> AdditionStrategy();
+adder.calculate(1, 2);</pre>
+    </div>
+    <div class="split-col good">
+      <span class="split-col-label">✓ 원칙 적용된 AI</span>
+<pre class="code-block" style="margin-top: 8px;"><span class="kw">function</span> add(a, b) {
+  <span class="kw">return</span> a + b;
+}</pre>
+      <p style="font-size: 14px; color: var(--accent); margin-top: 16px; font-weight: 700;">끝.</p>
+    </div>
+  </div>
+  <div class="page-num">09</div>
+</div>
+
+<!-- PAGE 10 — 원칙 3 정의 -->
+<div class="page" id="page-10">
+  <span class="principle-tag">PRINCIPLE 03</span>
+  <h2 class="page-heading">Surgical Changes<br><span>수술하듯 고치세요</span></h2>
+  <div class="quote-text" style="font-size: 22px;">
+    Touch only what you must.<br>
+    Clean up only your own mess.
+  </div>
+  <p class="page-body" style="margin-top: 22px;">
+    꼭 필요한 곳만 건드리세요. 본인이 만든 잔해만 치우세요.<br>
+    <strong>"calculate_total 버그만 고쳐줘"</strong>라고 했을 때, AI가 옆 함수 리팩토링하고 타입 힌트 추가하고 주석 스타일 바꾸면 — <span class="highlight">리뷰가 지옥이 됩니다.</span>
+  </p>
+  <div class="page-num">10</div>
+</div>
+
+<!-- PAGE 11 — 원칙 3 핵심 테스트 -->
+<div class="page" id="page-11">
+  <span class="page-label">The Test</span>
+  <div class="quote-text">
+    Every changed line<br>
+    should trace directly<br>
+    to the user's request.
+  </div>
+  <div class="divider"></div>
+  <p class="page-body">
+    변경된 모든 줄이, 사용자의 요청에 <strong>직접 연결</strong>되나요?<br>
+    연결되지 않으면, 손대지 마세요.
+  </p>
+  <div class="callout">
+    옆에 죽은 코드가 보이면? 지우지 말고 <strong>언급만</strong> 하세요.<br>
+    <span style="color: var(--muted); font-size: 14px;">"FYI: get_user 함수에 안 쓰이는 import가 있는데 정리할까요?"</span>
+  </div>
+  <div class="page-num">11</div>
+</div>
+
+<!-- PAGE 12 — 원칙 4 정의 -->
+<div class="page" id="page-12">
+  <span class="principle-tag">PRINCIPLE 04 · 가장 중요</span>
+  <h2 class="page-heading">Goal-Driven Execution<br><span>목표 기반 실행</span></h2>
+  <div class="quote-text" style="font-size: 22px;">
+    Define success criteria.<br>
+    Loop until verified.
+  </div>
+  <p class="page-body" style="margin-top: 22px;">
+    성공 기준을 정의하고, <strong>검증될 때까지 반복</strong>하세요.<br>
+    카파시가 했던 그 말 — <span class="highlight">"명령하지 말고, 성공 기준을 주고 지켜보세요"</span> — 이걸 코드 레벨로 풀어낸 게 바로 이 원칙입니다.
+  </p>
+  <div class="page-num">12</div>
+</div>
+
+<!-- PAGE 13 — 원칙 4 예시 -->
+<div class="page" id="page-13" style="min-height: 540px;">
+  <span class="page-label">Example · "정렬 함수 버그 고쳐줘"</span>
+  <h2 class="page-heading" style="font-size: 24px; margin-bottom: 20px;">선언형 vs 명령형</h2>
+  <div class="split-grid">
+    <div class="split-col bad">
+      <span class="split-col-label">❌ 원칙 없는 AI</span>
+      <div class="split-col-body">
+        "인덱스 부분이 잘못된 것 같습니다.<br>수정했습니다. <strong>완료!</strong>"<br><br>
+        → 막상 실행하면 <strong>버그가 그대로입니다</strong><br>
+        → "그럴듯해 보이는 부분"만 손대고<br>
+        → 검증 없이 끝냅니다
+      </div>
+    </div>
+    <div class="split-col good">
+      <span class="split-col-label">✓ 원칙 적용된 AI</span>
+      <div class="split-col-body">
+        <strong>Step 1)</strong> 실패 케이스로 테스트 작성<br>
+        → 검증: 현재 코드가 실패하는지 확인<br><br>
+        <strong>Step 2)</strong> 코드 수정<br>
+        → 검증: 작성한 테스트 통과 확인<br><br>
+        <strong>Step 3)</strong> 회귀 확인<br>
+        → 검증: 기존 테스트도 전부 통과
+      </div>
+    </div>
+  </div>
+  <div class="page-num">13</div>
+</div>
+
+<!-- PAGE 14 — 카파시 핵심 인용 highlight -->
+<div class="page" id="page-14">
+  <div class="page-glow"></div>
+  <span class="page-label">Key Insight</span>
+  <div class="quote-text">
+    LLMs are exceptionally good<br>
+    at looping until they meet<br>
+    specific goals.<br>
+    <span style="color: var(--accent);">Don't tell it what to do —<br>
+    give it success criteria<br>
+    and watch it go.</span>
+  </div>
+  <div class="quote-attr">— Andrej Karpathy</div>
+  <div class="page-num">14</div>
+</div>
+
+<!-- PAGE 15 — 진짜 통찰 -->
+<div class="page" id="page-15">
+  <span class="page-label">진짜 이유</span>
+  <h2 class="page-heading">10만 명이 스타를 누른 <span>진짜 이유</span></h2>
+  <p class="page-body">
+    <strong>"이게 그렇게 대단해? 제일 단순한 하네스 엔지니어링 아니야?"</strong><br><br>
+    맞습니다. 새로운 기술도, 복잡한 SDK도, 화려한 프레임워크도 없습니다. 그냥 65줄짜리 마크다운입니다.<br>
+    그런데도 10만 명이 스타를 누른 이유는 한 문장으로 정리됩니다.
+  </p>
+  <div class="callout" style="margin-top: 26px; font-size: 18px;">
+    <strong>AI는 코드를 못 짜는 게 아닙니다. 너무 잘 짭니다.</strong><br>
+    <span style="color: var(--subtext); font-weight: 400;">너무 빨리, 너무 자신 있게 짭니다. 문제는 능력이 아니라 — 브레이크가 없다는 것이었습니다.</span>
+  </div>
+  <div class="page-num">15</div>
+</div>
+
+<!-- PAGE 16 — 4줄 요약 highlight -->
+<div class="page" id="page-16">
+  <span class="page-label">In One Page</span>
+  <h2 class="page-heading">안드레 카파시의 <span>네가지 원칙</span></h2>
+  <ul class="bullet-list" style="font-size: 19px;">
+    <li><strong>명령하지 말고,</strong> 성공 기준을 주세요.</li>
+    <li><strong>가정하지 말고,</strong> 물어보세요.</li>
+    <li><strong>필요한 곳만,</strong> 정확히 고치세요.</li>
+    <li><strong>단순하게,</strong> 짜세요.</li>
+  </ul>
+  <p class="page-body" style="margin-top: 26px;">
+    이 네 마디가, 65줄짜리 파일이 한 일의 전부입니다.
+  </p>
+  <div class="page-num">16</div>
+</div>
+
+<!-- PAGE 17 — 설치 방법 -->
+<div class="page" id="page-17" style="min-height: 620px;">
+  <span class="page-label">Install</span>
+  <h2 class="page-heading">직접 적용해보기</h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">A</div>
+      <div class="step-text">
+        <strong>Skill로 명시적으로 호출하고 싶다면</strong> — 플러그인 설치
+<pre class="code-block" style="margin-top: 10px;">/plugin marketplace add forrestchang/andrej-karpathy-skills
+/plugin install andrej-karpathy-skills@karpathy-skills</pre>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">B</div>
+      <div class="step-text">
+        <strong>CLAUDE.md 파일을 직접 다운받고 싶다면</strong> — curl 한 줄<br>
+        <span style="color: var(--muted); font-size: 14px;">전역 적용 (모든 프로젝트):</span>
+<pre class="code-block" style="margin-top: 6px; white-space: pre-wrap; word-break: break-all;">curl -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/forrestchang/andrej-karpathy-skills/main/CLAUDE.md</pre>
+        <span style="color: var(--muted); font-size: 14px; display: block; margin-top: 10px;">프로젝트 단위 적용:</span>
+<pre class="code-block" style="margin-top: 6px; white-space: pre-wrap; word-break: break-all;">curl -o CLAUDE.md https://raw.githubusercontent.com/forrestchang/andrej-karpathy-skills/main/CLAUDE.md</pre>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">17</div>
+</div>
+
+<!-- PAGE 18 — 마무리 -->
+<div class="page" id="page-18">
+  <div class="page-glow"></div>
+  <span class="page-label">Closing</span>
+  <h1 class="page-title" style="font-size: 38px;">
+    AI는 충분히 똑똑합니다.<br>
+    <span>환경을 잘 설계해야 합니다.</span>
+  </h1>
+  <p class="page-subtitle">
+    이 65줄짜리 CLAUDE.md는<br>
+    <strong style="color: var(--text);">단순한 방법이지만 매우 효과적인 하네스</strong>입니다.
+  </p>
+  <div class="page-num">18</div>
+</div>
+
+<!-- PAGE 19 — CTA -->
+<div class="page" id="page-19">
+  <div class="page-glow"></div>
+  <span class="page-label">Thanks for watching</span>
+  <h1 class="page-title" style="font-size: 38px;">
+    구독과 좋아요<br>
+    <span>부탁드립니다</span>
+  </h1>
+  <p class="page-subtitle" style="margin-top: 24px;">
+    이 슬라이드를 <strong style="color: var(--text);">다운받고 싶으시다면</strong><br>
+    멤버십에 가입해주시면 되겠습니다.
+  </p>
+  <div style="display: flex; gap: 14px; margin-top: 32px;">
+    <div style="padding: 12px 22px; border: 1px solid rgba(255,85,0,0.4); background: rgba(255,85,0,0.08); border-radius: 30px; color: var(--accent); font-weight: 700; font-size: 15px;">👍 좋아요</div>
+    <div style="padding: 12px 22px; border: 1px solid rgba(255,85,0,0.4); background: rgba(255,85,0,0.08); border-radius: 30px; color: var(--accent); font-weight: 700; font-size: 15px;">🔔 구독</div>
+    <div style="padding: 12px 22px; border: 1px solid rgba(255,85,0,0.4); background: rgba(255,85,0,0.08); border-radius: 30px; color: var(--accent); font-weight: 700; font-size: 15px;">⭐ 멤버십</div>
+  </div>
+  <div class="page-num">19</div>
+</div>
+
+</body>
+</html>
