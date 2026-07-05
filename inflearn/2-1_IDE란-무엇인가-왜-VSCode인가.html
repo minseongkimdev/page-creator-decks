@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDE란 무엇인가, 왜 VSCode인가 — 인프런 코덱스 강의 2-1</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: #000;
+  overflow: hidden;
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#deck-wrapper {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#deck {
+  position: relative;
+  width: 1280px; height: 720px;
+  flex-shrink: 0;
+  transform-origin: center center;
+}
+
+.slide {
+  position: absolute; inset: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.slide.active { opacity: 1; pointer-events: auto; }
+
+.slide[data-layout="title"] {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 60px 320px; gap: 20px;
+}
+.slide[data-layout="title-content"] {
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 52px 320px; gap: 32px;
+  text-align: center;
+}
+.slide[data-layout="narrative"] {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; padding: 60px 320px; gap: 28px;
+}
+.slide[data-layout="narrative-split"] {
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 52px 320px; gap: 32px;
+  text-align: center;
+}
+.slide[data-layout="narrative-split"] .slide-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px; align-items: start;
+}
+
+/* ── 타이포 ── */
+.eyebrow {
+  font-size: 20px; color: var(--accent);
+  letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700;
+}
+.context-label {
+  font-size: 22px; color: var(--muted);
+  text-align: center; letter-spacing: 0.04em; font-weight: 500;
+  word-break: keep-all;
+}
+.heading {
+  font-size: 52px; font-weight: 700; line-height: 1.2;
+  color: var(--text); word-break: keep-all; overflow-wrap: break-word;
+}
+.heading .accent { color: var(--accent); }
+.subtitle {
+  font-size: 26px; color: var(--subtext); line-height: 1.55;
+  word-break: keep-all;
+}
+.body-text {
+  font-size: 26px; line-height: 1.7; color: var(--subtext);
+  word-break: keep-all;
+}
+.impact-text {
+  font-size: 88px; font-weight: 800; color: var(--accent);
+  line-height: 1.1; text-align: center;
+  word-break: keep-all; letter-spacing: -0.02em;
+}
+.impact-text .text-white { color: var(--text); }
+.sub-impact {
+  font-size: 36px; font-weight: 600; color: var(--text);
+  display: flex; align-items: center; gap: 14px; justify-content: center;
+  word-break: keep-all;
+}
+.sub-impact::before { content: '|'; color: var(--accent); }
+
+/* ── 인프런 표지용 ── */
+.cover-meta-section {
+  font-size: 22px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--accent);
+}
+.cover-meta-lecture {
+  font-size: 84px; font-weight: 800;
+  color: var(--text); letter-spacing: -0.025em;
+  line-height: 1.15; word-break: keep-all; overflow-wrap: break-word;
+}
+.cover-meta-lecture .accent { color: var(--accent); }
+
+/* ── 비유 카드 (전용 도구) ── */
+.tool-pair-list {
+  display: flex; flex-direction: column; gap: 18px; width: 100%;
+}
+.tool-pair {
+  display: grid; grid-template-columns: 220px 60px 1fr;
+  align-items: center; column-gap: 22px;
+  font-size: 32px; font-weight: 600;
+  padding: 14px 4px;
+}
+.tool-pair .src { color: var(--text); text-align: right; }
+.tool-pair .arrow { color: var(--muted); text-align: center; font-size: 24px; }
+.tool-pair .dst { color: var(--subtext); text-align: left; }
+.tool-pair.highlight .src { color: var(--accent); font-weight: 800; }
+.tool-pair.highlight .dst { color: var(--accent); font-weight: 800; }
+.tool-pair.highlight .arrow { color: var(--accent); }
+
+/* ── 한계 리스트 (메모장) ── */
+.limit-list {
+  display: flex; flex-direction: column; gap: 22px; width: 100%;
+}
+.limit-item {
+  display: flex; align-items: center; gap: 24px;
+  font-size: 38px; font-weight: 700; color: var(--text);
+}
+.limit-item .x-mark {
+  flex-shrink: 0;
+  width: 56px; height: 56px;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 800; color: var(--accent);
+}
+
+/* ── IDE 종류 표 ── */
+.ide-table {
+  width: 100%; border-collapse: collapse;
+}
+.ide-table th {
+  padding: 16px 20px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  border-bottom: 1px solid #2a2a2a;
+}
+.ide-table td {
+  padding: 18px 20px; border-bottom: 1px solid #1a1a1a;
+  font-size: 26px; color: var(--subtext); vertical-align: middle;
+}
+.ide-table tr:last-child td { border-bottom: none; }
+.ide-table td.em { color: var(--text); font-weight: 700; }
+.ide-table tr.row-highlight td { background: rgba(255,85,0,0.06); }
+.ide-table tr.row-highlight td.em { color: var(--accent); }
+.ide-table tr.row-highlight td.val { color: var(--accent); font-weight: 700; }
+
+/* ── 이유 카드 (VSCode 3가지) ── */
+.reason-list {
+  display: flex; flex-direction: column; gap: 24px; width: 100%;
+}
+.reason-item {
+  display: grid; grid-template-columns: 60px 1fr;
+  align-items: start; column-gap: 22px;
+  text-align: left;
+}
+.reason-num {
+  width: 56px; height: 56px;
+  background: rgba(255,85,0,0.12);
+  border: 1.5px solid rgba(255,85,0,0.5);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; color: var(--accent);
+}
+.reason-title {
+  font-size: 30px; font-weight: 700; color: var(--text);
+  line-height: 1.25; margin-bottom: 6px; word-break: keep-all;
+}
+.reason-title .accent { color: var(--accent); }
+.reason-sub {
+  font-size: 19px; color: var(--muted); line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* ── 갈아탐 안내 (split) ── */
+.switch-col {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 14px;
+  padding: 28px 30px;
+  text-align: left;
+}
+.switch-col-label {
+  font-size: 14px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 14px;
+}
+.switch-col-answer {
+  font-size: 38px; font-weight: 800; color: var(--accent);
+  margin-bottom: 12px;
+}
+.switch-col-body {
+  font-size: 19px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.switch-col-body strong { color: var(--text); }
+.switch-col-body .accent { color: var(--accent); font-weight: 700; }
+
+/* ── 다음 강의 카드 ── */
+.next-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  width: 100%; max-width: 640px;
+}
+.next-card {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 14px;
+  padding: 28px 26px;
+  text-align: left;
+}
+.next-card-os {
+  font-size: 14px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 10px;
+}
+.next-card-target {
+  font-size: 36px; font-weight: 800; color: var(--accent);
+  letter-spacing: -0.01em;
+}
+.next-card-sub {
+  font-size: 16px; color: var(--muted); margin-top: 8px;
+}
+
+/* ── step 애니메이션 ── */
+[data-step] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+[data-step].visible { opacity: 1; transform: translateY(0); }
+[data-step].visible:nth-child(1) { transition-delay: 0ms; }
+[data-step].visible:nth-child(2) { transition-delay: 60ms; }
+[data-step].visible:nth-child(3) { transition-delay: 120ms; }
+[data-step].visible:nth-child(4) { transition-delay: 180ms; }
+[data-step].visible:nth-child(5) { transition-delay: 240ms; }
+[data-step].visible:nth-child(6) { transition-delay: 300ms; }
+[data-step][data-anim="pop"].visible {
+  animation: _stepPop 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  transition: none;
+}
+@keyframes _stepPop {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ── auto-reveal ── */
+.slide:not(.active) .auto-reveal > * { opacity: 0; transform: translateY(16px); }
+.slide.active .auto-reveal > * { animation: _fadeUp 1.4s ease both; }
+.slide.active .auto-reveal > *:nth-child(1) { animation-delay: 100ms; }
+.slide.active .auto-reveal > *:nth-child(2) { animation-delay: 260ms; }
+.slide.active .auto-reveal > *:nth-child(3) { animation-delay: 420ms; }
+.slide.active .auto-reveal > *:nth-child(4) { animation-delay: 580ms; }
+.slide.active .auto-reveal > *:nth-child(5) { animation-delay: 740ms; }
+@keyframes _fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+#progress-bar, #slide-counter { display: none; }
+
+.speaker-notes { display: none; }
+body.presenter-mode .slide.active .speaker-notes {
+  display: block;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,0.92);
+  color: var(--text); padding: 14px 40px;
+  font-size: 16px; line-height: 1.7;
+  border-top: 2px solid var(--accent);
+  z-index: 9998; backdrop-filter: blur(8px);
+  max-height: 28vh; overflow-y: auto;
+}
+</style>
+</head>
+<body>
+
+<div id="deck-wrapper">
+  <div id="deck">
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 1 — 표지 (인프런 표지 형식)
+    ════════════════════════════════════════ -->
+    <section class="slide active" data-layout="title" data-total-steps="0" style="gap:32px;">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%, rgba(255,85,0,0.12) 0%, transparent 70%);pointer-events:none;"></div>
+      <div class="auto-reveal" style="display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center;position:relative;">
+        <span class="cover-meta-section">Section 2 - 01</span>
+        <h1 class="cover-meta-lecture">
+          <span class="accent">IDE</span>란 무엇인가,<br>
+          왜 <span class="accent">VSCode</span>인가
+        </h1>
+        <p class="subtitle">코덱스를 본격적으로 쓰기 전에 짚고 가야 할 세 가지</p>
+      </div>
+      <div class="speaker-notes">
+        자, 코덱스를 본격적으로 쓰려면 IDE부터 깔아야 됩니다. 근데 그 전에 짚고 가야 될 게 있어요. IDE가 뭐냐, 어떤 종류가 있냐, 왜 우리는 VSCode를 쓸 거냐. 이 세 가지, 4분이면 정리됩니다.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 2 — Index (이 영상에서 다룰 3가지)
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="0">
+      <div class="auto-reveal" style="display:flex;flex-direction:column;gap:32px;align-items:center;width:100%;">
+        <p class="eyebrow">Index</p>
+        <h2 class="heading">이 영상에서 다룰 <span class="accent">세 가지</span></h2>
+        <div style="display:flex;flex-direction:column;gap:20px;width:100%;max-width:560px;margin-top:8px;">
+          <div style="display:grid;grid-template-columns:60px 1fr;align-items:center;column-gap:24px;text-align:left;">
+            <span style="font-size:30px;font-weight:800;color:var(--accent);">1</span>
+            <span style="font-size:30px;color:var(--text);font-weight:700;">IDE의 정의</span>
+          </div>
+          <div style="display:grid;grid-template-columns:60px 1fr;align-items:center;column-gap:24px;text-align:left;">
+            <span style="font-size:30px;font-weight:800;color:var(--accent);">2</span>
+            <span style="font-size:30px;color:var(--text);font-weight:700;">IDE의 종류</span>
+          </div>
+          <div style="display:grid;grid-template-columns:60px 1fr;align-items:center;column-gap:24px;text-align:left;">
+            <span style="font-size:30px;font-weight:800;color:var(--accent);">3</span>
+            <span style="font-size:30px;color:var(--text);font-weight:700;">VSCode를 선택한 이유</span>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-notes">
+        IDE가 뭐냐, 어떤 종류가 있냐, 왜 우리는 VSCode를 쓸 거냐. 이 세 가지, 4분이면 정리됩니다.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 3 — 전용 도구 비유 (한글/엑셀/영상/코드)
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="4">
+      <p class="context-label" style="margin-bottom:-8px;">Part 1 · IDE의 정의</p>
+      <h2 class="heading">특정 파일을 다루려면<br><span class="accent">전용 도구</span>가 필요합니다</h2>
+      <div class="tool-pair-list" style="max-width:680px;margin-top:8px;">
+        <div class="tool-pair" data-step="1">
+          <span class="src">한글 파일</span>
+          <span class="arrow">→</span>
+          <span class="dst">한컴오피스</span>
+        </div>
+        <div class="tool-pair" data-step="2">
+          <span class="src">엑셀 파일</span>
+          <span class="arrow">→</span>
+          <span class="dst">마이크로소프트 엑셀</span>
+        </div>
+        <div class="tool-pair" data-step="3">
+          <span class="src">영상 편집</span>
+          <span class="arrow">→</span>
+          <span class="dst">프리미어 프로</span>
+        </div>
+        <div class="tool-pair highlight" data-step="4">
+          <span class="src">코드 파일</span>
+          <span class="arrow">→</span>
+          <span class="dst">코드 전용 도구</span>
+        </div>
+      </div>
+      <div class="speaker-notes">
+        한글 파일 열어 보려면 뭐가 깔려 있어야 됩니까? 한컴오피스죠. 엑셀은 마이크로소프트 엑셀. 영상 편집은 프리미어. 특정 파일을 다루려면 그 파일 전용 도구가 필요합니다. 코드도 똑같아요. 코드 파일을 제대로 다루려면 코드 전용 편집 도구가 필요합니다.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 4 — 메모장의 한계 (자동완성/문법/들여쓰기)
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="4">
+      <h2 class="heading">메모장으로는<br>코드를 짤 수 없습니다</h2>
+      <div class="limit-list" style="max-width:540px;margin-top:8px;">
+        <div class="limit-item" data-step="1">
+          <span class="x-mark">×</span>
+          <span>자동완성 없음</span>
+        </div>
+        <div class="limit-item" data-step="2">
+          <span class="x-mark">×</span>
+          <span>문법 오류 안 잡힘</span>
+        </div>
+        <div class="limit-item" data-step="3">
+          <span class="x-mark">×</span>
+          <span>들여쓰기 수동</span>
+        </div>
+        <div data-step="4" data-anim="pop" style="margin-top:12px;">
+          <p style="font-size:30px;font-weight:700;color:var(--text);">
+            그래서 나온 게 <span class="accent">코드 에디터</span>
+          </p>
+        </div>
+      </div>
+      <div class="speaker-notes">
+        물론 메모장에 코드 칠 수도 있어요. 근데 그건 메모장으로 한글 문서 쓰는 거랑 비슷합니다. 글자는 쳐지는데 자동완성도 없고, 문법 오류도 안 잡히고, 들여쓰기도 직접 다 해야 되죠. 그래서 나온 게 코드 에디터예요.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 5 — IDE 정의 (임팩트)
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="narrative" data-total-steps="3" style="gap:0;">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 50%, rgba(255,85,0,0.10) 0%, transparent 70%);pointer-events:none;"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center;position:relative;">
+        <p class="context-label" data-step="1">Part 1 · 결론</p>
+        <p class="impact-text" data-step="2" data-anim="pop">
+          IDE = <span class="text-white">코드 에디터</span><br>+ 여러 기능들
+        </p>
+        <p class="sub-impact" data-step="3">Integrated Development Environment</p>
+      </div>
+      <div class="speaker-notes">
+        편집·컴파일·실행·디버깅·Git까지 한 화면에 다 모아 놓은 게 IDE, 통합 개발 환경입니다. 쉽게 말하면 코드 에디터의 풀옵션 버전이라고 보시면 됩니다.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 6 — IDE 종류 표
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="4">
+      <p class="context-label" style="margin-bottom:-8px;">Part 2 · IDE의 종류</p>
+      <h2 class="heading">언어·플랫폼별 <span class="accent">대표 IDE</span></h2>
+      <table class="ide-table" style="max-width:720px;">
+        <thead>
+          <tr>
+            <th style="width:34%;">언어 / 플랫폼</th>
+            <th>대표 IDE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-step="1">
+            <td class="em">Java</td>
+            <td>IntelliJ IDEA, Eclipse</td>
+          </tr>
+          <tr data-step="2">
+            <td class="em">Python</td>
+            <td>PyCharm</td>
+          </tr>
+          <tr data-step="3">
+            <td class="em">iOS / macOS</td>
+            <td>Xcode</td>
+          </tr>
+          <tr class="row-highlight" data-step="4">
+            <td class="em">범용 (대세)</td>
+            <td class="val">VSCode · Cursor</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="speaker-notes">
+        자바는 IntelliJ랑 Eclipse 양대 산맥. 파이썬은 PyCharm. iOS/macOS 앱은 Xcode. 그리고 요즘 가장 많이 쓰이는 게 VSCode, 그리고 이 VSCode를 포크해서 AI 기능을 강화한 Cursor.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 7 — VSCode 선택 이유 3가지
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="3">
+      <p class="context-label" style="margin-bottom:-8px;">Part 3 · VSCode를 선택한 이유</p>
+      <h2 class="heading">결정적 이유 <span class="accent">세 가지</span></h2>
+      <div class="reason-list" style="max-width:680px;margin-top:8px;">
+        <div class="reason-item" data-step="1">
+          <div class="reason-num">1</div>
+          <div>
+            <div class="reason-title">가볍고 · 빠르고 · <span class="accent">무료</span></div>
+            <div class="reason-sub">노트북에서도 빠릿빠릿하게 동작</div>
+          </div>
+        </div>
+        <div class="reason-item" data-step="2">
+          <div class="reason-num">2</div>
+          <div>
+            <div class="reason-title"><span class="accent">코덱스 IDE 확장</span> 정식 지원</div>
+            <div class="reason-sub">에디터 안에서 바로 코덱스 사용 — 작업 동선 최소화</div>
+          </div>
+        </div>
+        <div class="reason-item" data-step="3">
+          <div class="reason-num">3</div>
+          <div>
+            <div class="reason-title">가장 <span class="accent">보편적</span></div>
+            <div class="reason-sub">확장 생태계 최대 · 자료 최다 · 클로드 코드 사용자에게 친숙</div>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-notes">
+        첫째, 가볍고 빠르고 무료. IntelliJ는 실행만 해도 메모리 1~2GB가 훅 빠지지만 VSCode는 노트북에서도 빠릿빠릿하게 돌아가요. 둘째, 이게 진짜 결정적인데 코덱스 IDE 확장이 정식 지원됩니다. 셋째, 가장 보편적입니다.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 8 — 다른 IDE 사용자 안내
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="2">
+      <h2 class="heading">이미 <span class="accent">Antigravity</span> / Cursor 쓰는데,<br>갈아타야 하나요?</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;width:100%;max-width:680px;margin-top:8px;">
+        <div class="switch-col" data-step="1">
+          <div class="switch-col-answer">아니요.</div>
+          <div class="switch-col-body">
+            강제로 갈아탈 필요 <strong>없습니다.</strong> 본인 손에 익은 도구가 가장 효율적입니다.
+          </div>
+        </div>
+        <div class="switch-col" data-step="2">
+          <div class="switch-col-label">단, 한 가지</div>
+          <div class="switch-col-body">
+            이 강의의 <strong>시연 화면이 전부 VSCode 기준</strong>입니다. 그대로 따라오시려면 <span class="accent">VSCode를 권장</span>드립니다.
+          </div>
+        </div>
+      </div>
+      <div class="speaker-notes">
+        "저는 이미 Antigravity 쓰는데, Cursor 쓰는데, 갈아타야 됩니까?" 아니요. 강제로 갈아타실 필요 없습니다. 다만 이 강의 시연 화면이 다 VSCode 기준이라, 따라오실 때만 VSCode 권장드려요.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════
+         SLIDE 9 — 정리 + 다음 강의 (인프런 마지막)
+    ════════════════════════════════════════ -->
+    <section class="slide" data-layout="title-content" data-total-steps="0">
+      <div class="auto-reveal" style="display:flex;flex-direction:column;gap:32px;align-items:center;width:100%;">
+        <p class="context-label">오늘의 한 줄</p>
+        <h2 class="heading" style="font-size:42px;">
+          가볍고 · 코덱스 공식 지원 · 가장 보편적인<br>
+          <span class="accent">VSCode</span>를 쓴다
+        </h2>
+        <p class="eyebrow" style="margin-top:8px;">다음 강의</p>
+        <div class="next-grid">
+          <div class="next-card">
+            <div class="next-card-os">macOS 사용자</div>
+            <div class="next-card-target">→ 4-2강</div>
+            <div class="next-card-sub">VSCode 설치 (macOS)</div>
+          </div>
+          <div class="next-card">
+            <div class="next-card-os">Windows 사용자</div>
+            <div class="next-card-target">→ 4-3강</div>
+            <div class="next-card-sub">VSCode 설치 (Windows)</div>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-notes">
+        정리하겠습니다. 코드를 다루려면 코드 전용 도구가 필요하고, 그 도구의 풀옵션 버전이 IDE다. 그중에 우리는 가볍고 · 코덱스 공식 지원 · 가장 보편적인 VSCode를 쓸 겁니다. macOS 쓰시는 분은 4-2강, Windows 쓰시는 분은 4-3강으로 가시면 됩니다.
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div id="progress-bar"></div>
+<div id="slide-counter"></div>
+
+<script>
+const EFFECT = 'fade';
+const DURATION = 600;
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const slides = [...document.querySelectorAll('.slide')];
+const state = { current: 0, step: 0, busy: false };
+
+const deck = document.getElementById('deck');
+function scaleDeck() {
+  const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  deck.style.transform = `scale(${s})`;
+}
+scaleDeck();
+window.addEventListener('resize', scaleDeck);
+
+function getStepEls(slide) {
+  return [...slide.querySelectorAll('[data-step]')]
+    .sort((a, b) => +a.dataset.step - +b.dataset.step);
+}
+
+function revealStep(slide, n) {
+  getStepEls(slide).forEach(el => {
+    el.classList.toggle('visible', +el.dataset.step <= n);
+  });
+}
+function initSteps(slide) {
+  const total = +(slide.dataset.totalSteps || 0);
+  revealStep(slide, total === 0 ? Infinity : 0);
+}
+
+async function runTransition(cur, nxt, dir) {
+  nxt.style.opacity = '1';
+  nxt.style.zIndex = '2';
+  cur.style.zIndex = '1';
+
+  const t = { duration: DURATION, easing: 'cubic-bezier(0.25,0.46,0.45,0.94)', fill: 'forwards' };
+  let anims = [];
+
+  if (!REDUCED.matches && EFFECT !== 'none') {
+    anims = [
+      nxt.animate([{ opacity: 0 }, { opacity: 1 }], t),
+      cur.animate([{ opacity: 1 }, { opacity: 0 }], t),
+    ];
+    if (anims.length) {
+      await Promise.all(anims.map(a => a.finished));
+      anims.forEach(a => a.cancel());
+    }
+  }
+
+  cur.style.opacity = '0';
+  cur.style.zIndex = '';
+  nxt.style.zIndex = '';
+  cur.classList.remove('active');
+  nxt.classList.add('active');
+}
+
+async function goTo(index, push = true) {
+  if (state.busy) return;
+  if (index < 0 || index >= slides.length) return;
+  if (index === state.current) return;
+
+  state.busy = true;
+  const dir = index > state.current ? 'forward' : 'backward';
+  await runTransition(slides[state.current], slides[index], dir);
+  state.current = index;
+  state.step = 0;
+  initSteps(slides[index]);
+  try {
+    if (push) history.pushState({ i: index }, '', `#slide-${index + 1}`);
+    else history.replaceState({ i: index }, '', `#slide-${index + 1}`);
+  } catch(e) {}
+  state.busy = false;
+}
+
+function next() {
+  const slide = slides[state.current];
+  const total = +(slide.dataset.totalSteps || 0);
+  if (state.step < total) { state.step++; revealStep(slide, state.step); }
+  else goTo(state.current + 1);
+}
+function prev() {
+  if (state.step > 0) { state.step--; revealStep(slides[state.current], state.step); }
+  else goTo(state.current - 1);
+}
+
+document.addEventListener('keydown', e => {
+  if (state.busy) return;
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+  if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+  if (e.key === 'Home') goTo(0);
+  if (e.key === 'End') goTo(slides.length - 1);
+  if (e.key === 'f' || e.key === 'F') {
+    document.fullscreenElement ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen().catch(()=>{});
+  }
+  if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('presenter-mode');
+});
+
+let tx = 0, ty = 0, tt = 0;
+document.addEventListener('touchstart', e => {
+  tx = e.touches[0].pageX; ty = e.touches[0].pageY; tt = Date.now();
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (state.busy) return;
+  const dx = e.changedTouches[0].pageX - tx;
+  const dy = e.changedTouches[0].pageY - ty;
+  if (Date.now() - tt < 500 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+    dx < 0 ? next() : prev();
+  }
+}, { passive: true });
+
+document.addEventListener('click', e => {
+  if (state.busy) return;
+  const skip = ['A','BUTTON','INPUT','SELECT','TEXTAREA'];
+  if (skip.includes(e.target.tagName)) return;
+  next();
+});
+
+window.addEventListener('popstate', e => {
+  const i = e.state?.i ?? 0;
+  goTo(i, false);
+});
+
+(function init() {
+  const m = location.hash.match(/^#slide-(\d+)$/);
+  const start = m ? Math.min(+m[1] - 1, slides.length - 1) : 0;
+  state.current = start;
+  slides.forEach((s, i) => {
+    s.classList.remove('active');
+    s.style.opacity = i === start ? '1' : '0';
+  });
+  slides[start].classList.add('active');
+  initSteps(slides[start]);
+  try { history.replaceState({ i: start }, '', `#slide-${start + 1}`); } catch(e) {}
+})();
+</script>
+
+</body>
+</html>

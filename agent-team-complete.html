@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>에이전트 팀 완전 가이드</title>
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+/* ── 페이지 기본 ── */
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ── 페이지 배경 글로우 ── */
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+/* ── 페이지 번호 ── */
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 섹션 구분선 ── */
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+/* ── 타이포그래피 ── */
+.page-title {
+  font-size: 42px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+
+/* ── 불릿 리스트 ── */
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+/* ── 2컬럼 split ── */
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  align-items: start;
+}
+.split-col {}
+.split-col-label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px; display: block;
+}
+
+/* ── 테이블 ── */
+.data-table {
+  width: 100%; border-collapse: collapse;
+  margin-top: 24px;
+  background: var(--surface);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.data-table th {
+  padding: 10px 16px; text-align: left;
+  background: var(--surface2); color: var(--accent);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 12px 16px; border-bottom: 1px solid #1a1a1a;
+  font-size: 15px; color: var(--subtext);
+  vertical-align: top;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.accent { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+
+/* ── 분리선 ── */
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+/* ── 배지 ── */
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background: rgba(255,85,0,0.1);
+  color: var(--accent);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 8px;
+  border: 1px solid rgba(255,85,0,0.3);
+}
+
+/* ── 코드 블록 ── */
+.code-block {
+  font-family: 'SF Mono', 'Monaco', monospace;
+  font-size: 14px;
+  background: var(--surface);
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin: 20px 0;
+  line-height: 1.6;
+  color: var(--subtext);
+}
+
+/* ── 반응형 ── */
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 24px; }
+  .page-title { font-size: 32px; }
+  .data-table { font-size: 14px; }
+  .data-table th, .data-table td { padding: 8px 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     1장: 에이전트 팀이란
+══════════════════════════════════════════════ -->
+<div class="page" id="chapter1">
+  <div class="page-glow"></div>
+  <span class="page-label">Chapter 1</span>
+  <h1 class="page-title">
+    <span>에이전트 팀</span>이란?
+  </h1>
+  <div class="divider"></div>
+  <p class="page-body">
+    <strong>에이전트 팀(Agent Team)</strong>은 각자의 전문성과 역할을 가진 
+    <span class="highlight">여러 AI 에이전트들이 하나의 복잡한 문제를 해결하기 위해 협업하는 시스템</span>입니다.
+    단일 AI보다 더 효과적으로 작업을 수행하며, 인간 팀처럼 분업과 협력을 통해 목표를 달성합니다.
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>
+      <strong>역할 분담</strong> — 각 에이전트가 <span class="accent">특정 전문 영역</span>을 담당
+    </li>
+    <li>
+      <strong>자율적 의사결정</strong> — 에이전트들이 <span class="accent">독립적으로 판단</span>하고 행동
+    </li>
+    <li>
+      <strong>실시간 협업</strong> — 정보 공유와 작업 조율로 <span class="accent">시너지 효과</span> 창출
+    </li>
+  </ul>
+  <div class="page-num">1</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     2장: 서브 에이전트와의 차이
+══════════════════════════════════════════════ -->
+<div class="page" id="chapter2">
+  <span class="page-label">Chapter 2</span>
+  <h2 class="page-heading"><span>서브 에이전트</span>와의 차이</h2>
+  <p class="page-body" style="margin-bottom: 24px;">
+    <strong>에이전트 팀</strong>은 동등한 위치에서 서로 협력하는 <span class="highlight">수평적 구조</span>인 반면, 
+    서브 에이전트는 메인 에이전트의 지시를 받아 작업을 수행하는 <span class="highlight">수직적 구조</span>입니다.
+  </p>
+  
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width: 25%;">비교 항목</th>
+        <th style="width: 37.5%;">서브 에이전트</th>
+        <th style="width: 37.5%;">에이전트 팀</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="em">조직 구조</td>
+        <td>계층적 구조 (메인-서브)</td>
+        <td>네트워크 구조 (팀원 간 동등)</td>
+      </tr>
+      <tr>
+        <td class="em">의사결정</td>
+        <td>메인 에이전트가 최종 결정</td>
+        <td>팀원들의 합의 또는 역할별 자율 결정</td>
+      </tr>
+      <tr>
+        <td class="em">소통 방식</td>
+        <td>단방향 지시 (Top-down)</td>
+        <td>양방향 실시간 협업</td>
+      </tr>
+      <tr>
+        <td class="em">자율성</td>
+        <td>제한적 (할당된 작업만 수행)</td>
+        <td>높음 (전문 영역에서 자율적 판단)</td>
+      </tr>
+    </tbody>
+  </table>
+  
+  <div class="split-grid" style="margin-top: 32px;">
+    <div class="code-block">
+      <strong style="color: var(--accent);">서브 에이전트</strong><br>
+      메인 에이전트<br>
+      ├── 서브 A (작업 1)<br>
+      ├── 서브 B (작업 2)<br>
+      └── 서브 C (작업 3)
+    </div>
+    <div class="code-block">
+      <strong style="color: var(--accent);">에이전트 팀</strong><br>
+      기획 ⟷ 개발<br>
+      　 ↘ 　 ↗<br>
+      　　분석<br>
+      <span style="color: var(--muted);">⟷ 양방향 협업</span>
+    </div>
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     3장: 언제 쓰면 좋은가
+══════════════════════════════════════════════ -->
+<div class="page" id="chapter3">
+  <span class="page-label">Chapter 3</span>
+  <h2 class="page-heading">언제 쓰면 <span>좋은가</span></h2>
+  
+  <p class="page-body">
+    복잡도가 높고 다양한 전문성이 필요한 작업에서 에이전트 팀은 가장 효과적입니다.
+    단일 에이전트로는 해결하기 어려운 복잡한 문제일수록 진가를 발휘합니다.
+  </p>
+  
+  <div class="split-grid" style="margin-top: 32px;">
+    <div class="split-col">
+      <span class="split-col-label">활용 사례</span>
+      <ul class="bullet-list">
+        <li><strong>소프트웨어 아키텍처 설계</strong><br>
+        다양한 관점의 검토와 통합 최적화</li>
+        <li><strong>데이터 분석 및 의사결정</strong><br>
+        다차원적 인사이트와 전략 도출</li>
+        <li><strong>창의적 콘텐츠 기획</strong><br>
+        브레인스토밍부터 실행까지 협업</li>
+      </ul>
+    </div>
+    <div class="split-col">
+      <span class="split-col-label">선택 기준</span>
+      <ul class="bullet-list">
+        <li>여러 <span class="accent">전문 영역</span>에 걸친 문제</li>
+        <li><span class="accent">다양한 관점</span>의 검토 필요</li>
+        <li><span class="accent">동적 대응</span>이 중요한 상황</li>
+        <li><span class="accent">창의성과 실행력</span> 동시 요구</li>
+        <li><span class="accent">품질 검증</span>이 필수적</li>
+      </ul>
+    </div>
+  </div>
+  
+  <p class="page-body" style="text-align: center; margin-top: 32px; padding: 20px; background: rgba(255,85,0,0.1); border-radius: 8px;">
+    <strong>핵심</strong>: <span class="highlight">다면적 분석</span>, <span class="highlight">역할별 전문성</span>, 
+    <span class="highlight">실시간 협업</span>, <span class="highlight">복잡한 의사결정</span>이 필요할 때 선택
+  </p>
+  <div class="page-num">3</div>
+</div>
+
+</body>
+</html>

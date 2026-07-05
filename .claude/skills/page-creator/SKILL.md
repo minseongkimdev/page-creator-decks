@@ -53,6 +53,7 @@ Green:      #00FF87
 **원칙:**
 - 어두운 배경에 `#FF5500` 단일 네온 오렌지. 여러 색 혼용 금지
 - 이탤릭(`font-style: italic`) 절대 금지
+- **장식용 큰 따옴표 글리프(`"`, `"`, `"`) 절대 금지** — `::before { content: '"' }` 같이 인용구 위에 오렌지색 따옴표 기호를 띄우는 패턴은 사용하지 않는다. 인용구는 텍스트 자체와 색·굵기로만 강조한다.
 - 각 페이지에서 `var(--accent)` (#FF5500)를 최소 한 곳 이상 사용
 - 페이지 간 구분은 캔버스 배경색(#0a0a0a)과 그림자로 자연스럽게
 
@@ -307,11 +308,7 @@ body {
   font-size: 26px; font-weight: 700; line-height: 1.5;
   color: var(--text); word-break: keep-all;
 }
-.quote-text::before {
-  content: '"';
-  font-size: 48px; color: var(--accent);
-  line-height: 1; display: block; margin-bottom: 8px;
-}
+/* 큰 따옴표 글리프(::before content: '"') 등 장식용 인용 부호 금지 */
 
 /* ── 인라인 테이블 ── */
 .data-table {
@@ -430,6 +427,28 @@ body {
 1. **전체 흐름 파악**: 서론 → 본론(주제별) → 결론 구조 확인
 2. **논리 단위 분리**: 하나의 주장·예시·데이터·전환이 완결되는 지점에서 페이지 교체
 3. **레이아웃 선택**: 각 페이지 내용의 성격에 맞는 레이아웃 타입 결정
+
+### 스타일 일관성 규칙
+
+**중요: 스타일 일관성을 위해 다음 규칙을 반드시 준수한다.**
+
+1. **CSS 클래스 제한**
+   - 위의 템플릿에 정의된 표준 CSS 클래스만 사용
+   - 새로운 CSS 클래스 추가 절대 금지
+   - 콘텐츠별 커스텀 스타일링 금지
+
+2. **허용된 CSS 클래스 목록**
+   - 타이포그래피: `.page-title`, `.page-subtitle`, `.page-heading`, `.page-body`
+   - 리스트: `.bullet-list`, `.step-list`
+   - 레이아웃: `.split-grid`, `.split-col`, `.split-col-label`
+   - 데이터: `.data-table`, `.code-block`
+   - 강조: `.big-number`, `.big-number-label`, `.quote-text`, `.badge`
+   - 기타: `.divider`, `.page-label`, `.page-num`, `.page-glow`
+
+3. **스타일 변형 방법**
+   - 색상 변경은 CSS 변수만 사용 (`--accent`, `--text`, `--subtext` 등)
+   - 인라인 스타일은 최소화 (불가피한 경우만)
+   - 애니메이션/트랜지션 사용 금지 (PDF 변환 호환성)
 4. **강조 요소 추출**: 숫자, 핵심 키워드, 반전 포인트를 시각적으로 강조
 
 ### 페이지당 내용 밀도
@@ -453,6 +472,21 @@ body {
 ### 강조 페이지 (highlight)
 
 숫자나 임팩트 있는 인용구가 있다면 별도 페이지로 분리해 `big-number` 또는 `quote-text` 클래스로 크게 강조한다.
+
+### 외부 링크 / URL
+
+- URL을 `page-label`(상단)에 넣지 말 것. `page-label`은 `text-transform: uppercase`라 URL이 어색하게 변형되고, 페이지 카테고리 라벨이 아닌 링크가 들어가는 건 컨벤션 위반.
+- URL은 페이지 **하단**에 `<a>` 태그 링크 형식으로 배치:
+  ```html
+  <a href="https://github.com/..." target="_blank"
+     style="margin-top: 14px; font-size: 12px; color: var(--muted);
+            text-decoration: underline;
+            font-family:'SF Mono','JetBrains Mono','Courier New',monospace;
+            align-self: flex-start;">
+    github.com/owner/repo/path
+  </a>
+  ```
+- `page-label`(상단)에는 짧은 카테고리 텍스트만 (예: `grill-me · SKILL.md`, `보너스`).
 
 ### 페이지 번호
 

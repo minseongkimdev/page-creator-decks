@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사용 가능한 스킬 — Claude Code</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.10) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 44px; font-weight: 800; line-height: 1.12;
+  letter-spacing: -0.025em; color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 18px; color: var(--subtext); line-height: 1.6;
+  margin-top: 18px; word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 800; line-height: 1.2;
+  color: var(--text); margin-bottom: 18px;
+  word-break: keep-all; letter-spacing: -0.02em;
+}
+.page-heading span { color: var(--accent); }
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+}
+
+.skill-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid #1f1f1f;
+}
+
+.skill-name {
+  font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.skill-name .prompt { color: var(--muted); font-weight: 600; }
+
+.skill-desc {
+  font-size: 12px;
+  color: var(--subtext);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.section-divider {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 8px 0 4px;
+  grid-column: 1 / -1;
+}
+
+.page-body {
+  font-size: 16px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all;
+}
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .skill-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 표지 -->
+<div class="page" id="page-1" style="justify-content:center; align-items:flex-start;">
+  <div class="page-glow"></div>
+  <span class="page-label">Claude Code · Skills</span>
+  <h1 class="page-title">
+    사용 가능한 <span>스킬 목차</span>
+  </h1>
+  <p class="page-subtitle">
+    터미널에서 <code style="font-family:'SF Mono',monospace; color:var(--green); background:rgba(0,255,135,0.08); padding:2px 8px; border-radius:5px;">/skill-name</code> 으로 호출하는 스킬들 — 총 16개
+  </p>
+  <div class="page-num">1</div>
+</div>
+
+<!-- PAGE 2 — 전체 스킬 목차 -->
+<div class="page" id="page-2">
+  <span class="page-label">전체 스킬 목록</span>
+  <h2 class="page-heading">한 화면에 <span>전부</span></h2>
+
+  <div class="skill-grid">
+
+    <div class="section-divider">⚙ 설정 · 환경</div>
+
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /update-config</div>
+      <div class="skill-desc">settings.json · 권한 · 환경변수 · 훅 관리</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /keybindings-help</div>
+      <div class="skill-desc">키보드 단축키 커스터마이징 (chord 포함)</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /fewer-permission-prompts</div>
+      <div class="skill-desc">권한 프롬프트 줄이기 — allowlist 자동 추가</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /init</div>
+      <div class="skill-desc">CLAUDE.md 파일을 코드베이스 문서로 초기화</div>
+    </div>
+
+    <div class="section-divider">⚡ 자동화 · 실행</div>
+
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /loop</div>
+      <div class="skill-desc">프롬프트/슬래시 커맨드를 주기적으로 반복 실행</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /schedule</div>
+      <div class="skill-desc">크론 기반 원격 에이전트 스케줄링·관리</div>
+    </div>
+
+    <div class="section-divider">📝 코드 품질 · 리뷰</div>
+
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /simplify</div>
+      <div class="skill-desc">변경 코드 리뷰 후 재사용/품질/효율 개선</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /review</div>
+      <div class="skill-desc">PR 리뷰 자동 수행</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /security-review</div>
+      <div class="skill-desc">현재 브랜치의 변경분 보안 리뷰</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /karpathy-guidelines</div>
+      <div class="skill-desc">LLM 코딩 실수 줄이는 행동 가이드라인</div>
+    </div>
+
+    <div class="section-divider">📦 콘텐츠 생성</div>
+
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /ppt-creator</div>
+      <div class="skill-desc">HTML 단일 파일 프레젠테이션 생성</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /page-creator</div>
+      <div class="skill-desc">세로 스크롤 문서형 HTML 페이지 생성</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /ppt-to-pptx</div>
+      <div class="skill-desc">HTML 슬라이드를 PowerPoint(.pptx)로 변환</div>
+    </div>
+
+    <div class="section-divider">🛠 SDK · 스킬 관리</div>
+
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /claude-api</div>
+      <div class="skill-desc">Claude API/SDK 앱 구축·디버그·최적화</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /skill-creator</div>
+      <div class="skill-desc">새 스킬 생성·수정·성능 측정</div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name"><span class="prompt">$</span> /find-skills</div>
+      <div class="skill-desc">필요한 스킬 발견 및 설치 도우미</div>
+    </div>
+  </div>
+
+  <div class="page-num">2</div>
+</div>
+
+</body>
+</html>

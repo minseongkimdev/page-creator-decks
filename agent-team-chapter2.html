@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>에이전트 팀 - 2장: 서브 에이전트와의 차이</title>
+    <style>
+        :root {
+            --canvas: #0a0a0a;
+            --bg: #1a1a1a;
+            --text: #ffffff;
+            --text-secondary: #aaaaaa;
+            --accent: #FF5500;
+            --border: #333333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--canvas);
+            color: var(--text);
+            padding: 40px;
+            line-height: 1.6;
+        }
+
+        .page {
+            width: 900px;
+            margin: 0 auto 40px;
+            background: var(--bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .page-header {
+            padding: 60px 80px 40px;
+            text-align: center;
+            background: linear-gradient(135deg, var(--bg) 0%, #0f0f0f 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-title {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .page-subtitle {
+            font-size: 24px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .page-body {
+            padding: 60px 80px 80px;
+            font-size: 18px;
+        }
+
+        .key-difference {
+            background: linear-gradient(135deg, #1a1a1a 0%, #222222 100%);
+            padding: 40px;
+            border-radius: 12px;
+            margin-bottom: 60px;
+            border: 1px solid var(--border);
+        }
+
+        .key-difference h3 {
+            color: var(--accent);
+            font-size: 28px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .key-difference h3::before {
+            content: "★";
+            font-size: 24px;
+        }
+
+        .key-difference p {
+            font-size: 20px;
+            line-height: 1.8;
+        }
+
+        .comparison-section {
+            margin-bottom: 60px;
+        }
+
+        .section-title {
+            font-size: 32px;
+            margin-bottom: 30px;
+            color: var(--text);
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 16px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f0f0f;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .comparison-table th {
+            background: var(--accent);
+            color: white;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 20px;
+            font-size: 16px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .comparison-table tr:hover td {
+            background: rgba(255, 85, 0, 0.05);
+            transition: background 0.3s ease;
+        }
+
+        .feature-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 120px;
+        }
+
+        .sub-agent-col {
+            color: #ff6666;
+        }
+
+        .agent-team-col {
+            color: #66ff66;
+        }
+
+        .diagram-section {
+            margin-top: 60px;
+            background: #0f0f0f;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .diagram-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 30px;
+        }
+
+        .diagram-box {
+            background: var(--bg);
+            padding: 30px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .diagram-box h4 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+
+        .diagram-box::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--accent);
+        }
+
+        .structure-visual {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 85, 0, 0.1);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .highlight {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--accent);
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="page-header">
+            <h1 class="page-title">서브 에이전트와의 차이</h1>
+            <p class="page-subtitle">수평적 협업 vs 수직적 위임</p>
+        </div>
+        
+        <div class="page-body">
+            <div class="key-difference">
+                <h3>핵심 차이점</h3>
+                <p>
+                    <span class="highlight">에이전트 팀</span>은 동등한 위치에서 서로 협력하는 
+                    <span class="highlight">수평적 구조</span>인 반면, 
+                    서브 에이전트는 메인 에이전트의 지시를 받아 작업을 수행하는 
+                    <span class="highlight">수직적 구조</span>입니다. 
+                    이는 의사결정 자율성과 협업 방식에서 근본적인 차이를 만들어냅니다.
+                </p>
+            </div>
+
+            <div class="comparison-section">
+                <h2 class="section-title">상세 비교 분석</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">비교 항목</th>
+                            <th style="width: 37.5%;" class="sub-agent-col">서브 에이전트 시스템</th>
+                            <th style="width: 37.5%;" class="agent-team-col">에이전트 팀 시스템</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-label">조직 구조</td>
+                            <td>계층적 구조 (메인-서브)</td>
+                            <td>네트워크 구조 (팀원 간 동등)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">의사결정</td>
+                            <td>메인 에이전트가 최종 결정</td>
+                            <td>팀원들의 합의 또는 역할별 자율 결정</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">소통 방식</td>
+                            <td>단방향 지시 (Top-down)</td>
+                            <td>양방향 실시간 협업</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">작업 분배</td>
+                            <td>메인이 작업 분해 및 할당</td>
+                            <td>역할에 따른 자발적 참여</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">자율성 수준</td>
+                            <td>제한적 (할당된 작업만 수행)</td>
+                            <td>높음 (전문 영역에서 자율적 판단)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">문제 해결</td>
+                            <td>메인이 문제 파악 후 서브에 위임</td>
+                            <td>팀원들이 협력하여 문제 정의 및 해결</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">활용 목적</td>
+                            <td>대규모 작업의 효율적 분산 처리</td>
+                            <td>복잡한 문제의 다각적 접근 및 창의적 해결</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-label">확장성</td>
+                            <td>수직적 확장 (더 많은 서브 추가)</td>
+                            <td>수평적 확장 (새로운 전문가 영입)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="diagram-section">
+                <h2 class="section-title">시스템 구조 비교</h2>
+                
+                <div class="diagram-grid">
+                    <div class="diagram-box">
+                        <h4>서브 에이전트 시스템</h4>
+                        <div class="structure-visual">
+                            메인 에이전트<br>
+                            ├── 서브 A (작업 1 수행)<br>
+                            ├── 서브 B (작업 2 수행)<br>
+                            └── 서브 C (작업 3 수행)<br>
+                            <br>
+                            → 일방향 지시<br>
+                            ← 결과 보고
+                        </div>
+                        <p style="margin-top: 20px; font-size: 16px; color: var(--text-secondary);">
+                            중앙 집중식 통제와 명확한 위계
+                        </p>
+                    </div>
+                    
+                    <div class="diagram-box">
+                        <h4>에이전트 팀 시스템</h4>
+                        <div class="structure-visual">
+                            기획 에이전트 ⟷ 개발 에이전트<br>
+                            　　↘　　　　↗<br>
+                            　　　분석 에이전트<br>
+                            <br>
+                            ⟷ 양방향 협업<br>
+                            🤝 실시간 의견 교환
+                        </div>
+                        <p style="margin-top: 20px; font-size: 16px; color: var(--text-secondary);">
+                            분산형 협업과 상호 보완적 관계
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 60px; text-align: center; padding: 40px; background: rgba(255, 85, 0, 0.1); border-radius: 12px;">
+                <p style="font-size: 20px; line-height: 1.8;">
+                    에이전트 팀은 <span class="highlight">전문성을 가진 동료들의 협업</span>이며,<br>
+                    서브 에이전트는 <span class="highlight">효율적인 작업 분산 도구</span>입니다.
+                </p>
+                <p style="margin-top: 16px; color: var(--text-secondary);">
+                    각 시스템은 서로 다른 목적과 상황에 최적화되어 있습니다.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>클로드 코드 다이나믹 워크플로우</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ── 페이지 배경 글로우 (선택적) ── */
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+/* ── 페이지 번호 ── */
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 섹션 구분선 (페이지 내 상단) ── */
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+/* ── 타이포그래피 ── */
+.page-title {
+  font-size: 42px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12);
+  color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 15px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── 불릿 리스트 ── */
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+/* ── 넘버 리스트 (steps) ── */
+.step-list {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 32px; height: 32px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.step-text strong { color: var(--text); }
+
+/* ── 2컬럼 split ── */
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  align-items: start;
+}
+.split-col {}
+.split-col-label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px; display: block;
+}
+
+/* ── 강조 숫자/인용 (highlight) ── */
+.big-number {
+  font-size: 88px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 12px;
+  word-break: keep-all;
+}
+.quote-text {
+  font-size: 26px; font-weight: 700; line-height: 1.5;
+  color: var(--text); word-break: keep-all;
+}
+/* 큰 따옴표 글리프(::before content: '"') 등 장식용 인용 부호 금지 */
+
+/* ── 인라인 테이블 ── */
+.data-table {
+  width: 100%; border-collapse: collapse;
+}
+.data-table th {
+  padding: 10px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.05em;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 12px 16px; border-bottom: 1px solid #1a1a1a;
+  font-size: 15px; color: var(--subtext);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.accent { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+
+/* ── 코드 블록 ── */
+.code-block {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 14px; line-height: 1.7;
+  color: #ccc;
+  overflow-x: auto;
+}
+.code-block .kw { color: var(--accent); }
+.code-block .str { color: var(--green); }
+.code-block .cm { color: #555; }
+
+/* ── 태그/배지 ── */
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-accent { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-green  { background: rgba(0,255,135,0.08); color: var(--green);  border: 1px solid rgba(0,255,135,0.25); }
+.badge-muted  { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid #2a2a2a; }
+
+/* ── 분리선 ── */
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+/* ── 반응형 (소형 화면에서 페이지 축소) ── */
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 24px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Page 1: 표지 -->
+<div class="page">
+  <div class="page-glow"></div>
+  <h1 class="page-title">
+    OPUS 4.8 출시<br>
+    <span>다이나믹 워크플로우</span>
+  </h1>
+  <p class="page-subtitle">한 방에 정리해드립니다</p>
+  <span class="page-num">1</span>
+</div>
+
+<!-- Page 2: 오프닝 훅 -->
+<div class="page">
+  <h2 class="page-heading">OPUS 4.8이 나왔습니다</h2>
+  <p class="page-body">
+    OPUS 4.7 나온 지 딱 <span class="highlight">41일</span> 만입니다. 앤트로픽 역사상 가장 빠른 업데이트 주기예요.
+  </p>
+  <div class="divider"></div>
+  <p class="page-body">
+    이번 업데이트엔 축이 두 개 있는데요:
+  </p>
+  <ul class="bullet-list">
+    <li><strong>더 정직한 모델</strong> — 모르는 건 모른다고 인정</li>
+    <li><strong class="accent">다이나믹 워크플로우</strong> — 소형 개발 조직처럼 병렬 실행</li>
+  </ul>
+  <span class="page-num">2</span>
+</div>
+
+<!-- Page 3: 다이나믹 워크플로우 정의 -->
+<div class="page">
+  <h2 class="page-heading">다이나믹 워크플로우란?</h2>
+  
+  <div style="margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+    <p class="page-body" style="margin: 0; font-size: 16px; color: var(--text-secondary);">
+      앤트로픽 공식 설명:<br>
+      <strong style="color: var(--text);">클로드가 오케스트레이션 스크립트를 직접 작성하여 한 세션 내에서 수십~수백 개의 서브 에이전트를 병렬 실행하고 결과를 자체 검증하는 기능</strong>
+    </p>
+  </div>
+  
+  <div class="divider"></div>
+  
+  <p class="page-body" style="font-size: 24px; text-align: center; margin: 40px 0;">
+    <strong>한 문장으로:</strong><br>
+    <span class="highlight" style="font-size: 28px;">혼자서 한 번에 못 푸는 큰 일을<br>
+    여러 에이전트에게 쪼개서 동시에 실행</span>
+  </p>
+  
+  <span class="page-num">3</span>
+</div>
+
+<!-- Page 4: 동작 원리 -->
+<div class="page">
+  <h2 class="page-heading">동작 원리</h2>
+  
+  <!-- 플로우 다이어그램 -->
+  <div style="margin: 20px auto; text-align: center;">
+    <!-- Your prompt -->
+    <div style="margin: 0 auto 20px; width: 300px; padding: 16px 24px; background: #1a1a1a; border: 2px solid #333; border-radius: 16px;">
+      <p style="margin: 0; font-size: 18px; color: var(--text);">사용자 프롬프트</p>
+    </div>
+    
+    <!-- Arrow down -->
+    <div style="margin: 0 auto; width: 2px; height: 30px; background: #444;"></div>
+    <div style="margin: -8px auto 0; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 8px solid #444;"></div>
+    
+    <!-- Claude plans -->
+    <div style="margin: 20px auto; width: 400px; padding: 20px 32px; background: #1a1a1a; border: 2px solid var(--accent); border-radius: 16px;">
+      <p style="margin: 0; font-size: 18px; font-weight: bold; color: var(--text);">클로드가 작업 계획 수립</p>
+      <p style="margin: 4px 0 0; font-size: 16px; color: var(--text-secondary);">작업을 하위 작업으로 분할</p>
+    </div>
+    
+    <!-- Branches to agents -->
+    <div style="margin: 20px auto; position: relative; height: 140px;">
+      <!-- Branch lines from center -->
+      <svg style="position: absolute; left: 50%; transform: translateX(-50%); width: 600px; height: 100px;">
+        <line x1="300" y1="0" x2="60" y2="80" stroke="#444" stroke-width="2"/>
+        <line x1="300" y1="0" x2="180" y2="80" stroke="#444" stroke-width="2"/>
+        <line x1="300" y1="0" x2="300" y2="80" stroke="#444" stroke-width="2"/>
+        <line x1="300" y1="0" x2="420" y2="80" stroke="#444" stroke-width="2"/>
+        <line x1="300" y1="0" x2="540" y2="80" stroke="#444" stroke-width="2"/>
+      </svg>
+      
+      <!-- Agents container -->
+      <div style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 700px; display: flex; justify-content: space-between; align-items: flex-end;">
+        <div style="width: 120px; padding: 12px; background: #1a1a1a; border: 2px solid #333; border-radius: 12px;">
+          <p style="margin: 0; font-size: 14px; text-align: center;">에이전트 1</p>
+        </div>
+        <div style="width: 120px; padding: 12px; background: #1a1a1a; border: 2px solid #333; border-radius: 12px;">
+          <p style="margin: 0; font-size: 14px; text-align: center;">에이전트 2</p>
+        </div>
+        <div style="padding: 8px 16px;">
+          <p style="margin: 0; font-size: 18px; color: var(--text-secondary);">...</p>
+        </div>
+        <div style="width: 120px; padding: 12px; background: #1a1a1a; border: 2px solid #333; border-radius: 12px;">
+          <p style="margin: 0; font-size: 14px; text-align: center;">에이전트 N</p>
+        </div>
+        <div style="width: 120px; padding: 12px; background: #1a1a1a; border: 2px solid #333; border-radius: 12px; border-style: dashed; opacity: 0.6;">
+          <p style="margin: 0; font-size: 14px; text-align: center;">에이전트 100+</p>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Arrows down from agents -->
+    <div style="margin: 20px auto; width: 700px; position: relative; height: 40px;">
+      <div style="position: absolute; left: 150px; width: 2px; height: 30px; background: #444;"></div>
+      <div style="position: absolute; left: 280px; width: 2px; height: 30px; background: #444;"></div>
+      <div style="position: absolute; left: 450px; width: 2px; height: 30px; background: #444;"></div>
+      <div style="position: absolute; right: 150px; width: 2px; height: 30px; background: #444;"></div>
+    </div>
+    
+    <!-- Adversarial verification -->
+    <div style="margin: 0 auto 20px; width: 500px; padding: 20px 32px; background: #1a1a1a; border: 2px solid var(--accent); border-radius: 16px;">
+      <p style="margin: 0; font-size: 18px; font-weight: bold; color: var(--text);">적대적 검증</p>
+      <p style="margin: 4px 0 0; font-size: 16px; color: var(--text-secondary);">독립 에이전트들이 결과를 검증하고 개선</p>
+    </div>
+    
+    <!-- Final arrow -->
+    <div style="margin: 0 auto; width: 2px; height: 30px; background: #444;"></div>
+    <div style="margin: -8px auto 0; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 8px solid #444;"></div>
+    
+    <!-- Final result -->
+    <div style="margin: 20px auto 0; width: 400px; padding: 16px 24px; background: #1a1a1a; border: 2px solid #333; border-radius: 16px;">
+      <p style="margin: 0; font-size: 18px; color: var(--text);">검증된 결과 전달</p>
+    </div>
+  </div>
+  
+  <span class="page-num">4</span>
+</div>
+
+<!-- Page 5: 대표 용도 -->
+<div class="page">
+  <h2 class="page-heading">언제 사용하나?</h2>
+  
+  <p class="page-body" style="margin-bottom: 32px;">
+    <strong>앤트로픽이 직접 제시한 대표 용도:</strong>
+  </p>
+  
+  <ul class="bullet-list">
+    <li><strong>버그 헌트 & 보안 감사</strong> — 전체 코드베이스 스캔</li>
+    <li><strong>대규모 마이그레이션</strong> — 수천 개 파일 일괄 변환</li>
+    <li><strong>언어 포팅</strong> — 한 언어에서 다른 언어로 전체 이식</li>
+  </ul>
+  
+  <div class="divider" style="margin: 32px 0;"></div>
+  
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px;">
+    <h3 style="font-size: 20px; margin-bottom: 16px; color: var(--accent);">실제 사례: Bun 프로젝트</h3>
+    <p class="page-body">
+      개발자 Jared Sumner가 Zig → Rust 포팅에 사용<br>
+      • <strong>75만 줄</strong>의 Rust 코드 생성<br>
+      • 첫 커밋부터 머지까지 <strong>11일</strong><br>
+      • 기존 테스트의 <strong>99.8%</strong> 통과<br>
+      • 파일당 수백 개 에이전트가 리뷰어 역할 수행
+    </p>
+  </div>
+  
+  <p class="page-body" style="text-align: center; margin-top: 24px; font-size: 20px;">
+    <strong>"분기별로 잡던 일을 며칠 만에"</strong>
+  </p>
+  
+  <span class="page-num">5</span>
+</div>
+
+<!-- Page 6: 워크플로우 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">다이나믹 워크플로우</h2>
+  <p class="page-body">
+    <strong>자동 생성된 스크립트로 다수 에이전트 병렬 실행</strong>
+  </p>
+  
+  <!-- 시각적 다이어그램 -->
+  <div style="margin: 40px auto; position: relative; width: 600px; height: 280px; border-left: 2px solid #333; border-bottom: 2px solid #333;">
+    <!-- Y축 라벨 -->
+    <div style="position: absolute; left: -60px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text-secondary); writing-mode: vertical-lr; text-orientation: mixed;">토큰 소모</div>
+    
+    <!-- X축 라벨 -->
+    <div style="position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%); font-size: 14px; color: var(--text-secondary);">성능</div>
+    
+    <!-- 단계별 박스들 -->
+    <div style="position: absolute; left: 20px; bottom: 20px; width: 100px; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-secondary);">
+      그냥 물어보기
+    </div>
+    
+    <div style="position: absolute; left: 140px; bottom: 60px; width: 80px; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-secondary);">
+      스킬
+    </div>
+    
+    <div style="position: absolute; left: 240px; bottom: 100px; width: 100px; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-secondary);">
+      서브 에이전트
+    </div>
+    
+    <div style="position: absolute; left: 360px; bottom: 140px; width: 100px; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-secondary);">
+      에이전트 팀
+    </div>
+    
+    <div style="position: absolute; left: 480px; bottom: 200px; width: 100px; height: 40px; background: var(--surface); border: 2px solid var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text); font-weight: bold;">
+      워크플로우
+    </div>
+    
+    <!-- 연결선 -->
+    <svg style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;">
+      <path d="M 70 240 L 180 200 L 290 160 L 410 120 L 530 60" stroke="var(--accent)" stroke-width="2" fill="none" opacity="0.3"/>
+    </svg>
+  </div>
+  
+  <p class="page-body" style="margin-top: 20px;">
+    <strong style="color: var(--accent);">핵심 차이: 실행 방식</strong><br>
+    워크플로우는 자동 생성된 스크립트가 여러 에이전트를 병렬로 실행
+  </p>
+  <span class="page-num">6</span>
+</div>
+
+<!-- Page 7: 개념 정리 표 -->
+<div class="page">
+  <h2 class="page-heading">헷갈리는 다섯 개념 한눈에 정리</h2>
+  
+  <table class="data-table" style="margin-top: 32px;">
+    <thead>
+      <tr>
+        <th style="width: 20%;">기능</th>
+        <th style="width: 35%;">정의</th>
+        <th style="width: 20%;">에이전트 수</th>
+        <th style="width: 25%;">에이전트 간 통신</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="accent">스킬</td>
+        <td>재사용 가능한 작업 템플릿</td>
+        <td>0개 (메인 에이전트 사용)</td>
+        <td>해당 없음</td>
+      </tr>
+      <tr>
+        <td class="accent">서브 에이전트</td>
+        <td>독립적인 보조 작업 수행</td>
+        <td>1개</td>
+        <td>메인에게 1회 보고</td>
+      </tr>
+      <tr>
+        <td class="accent">에이전트 팀</td>
+        <td>역할 분담된 협업 시스템</td>
+        <td>2-10개</td>
+        <td>상호 메시지 교환</td>
+      </tr>
+      <tr>
+        <td class="accent">/goal</td>
+        <td>목표 달성까지 반복 실행</td>
+        <td>1개 (메인 에이전트)</td>
+        <td>자체 상태 확인</td>
+      </tr>
+      <tr>
+        <td class="accent">워크플로우</td>
+        <td>스크립트 기반 병렬 처리</td>
+        <td>최대 1,000개</td>
+        <td>독립 실행 후 결과 통합</td>
+      </tr>
+    </tbody>
+  </table>
+  
+  <div style="margin-top: 32px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+    <p class="page-body" style="margin: 0;">
+      <strong style="color: var(--accent);">스킬</strong>은 작업 템플릿으로, 모든 에이전트 기능에서 호출 가능합니다.
+    </p>
+  </div>
+  
+  <span class="page-num">7</span>
+</div>
+
+<!-- Page 8: 스킬 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">스킬 (Skill)</h2>
+  <p class="page-body">
+    <strong>재사용 가능한 작업 템플릿</strong>
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>모든 에이전트가 호출 가능</li>
+    <li>워크플로우 내부에서 실행 가능</li>
+    <li>반복 작업을 표준화</li>
+  </ul>
+  <span class="page-num">8</span>
+</div>
+
+<!-- Page 9: 서브 에이전트 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">서브 에이전트</h2>
+  <p class="page-body">
+    <strong>독립적인 보조 작업 처리</strong> — 메인 세션과 별도 컨텍스트로 실행
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>메인 세션 컨텍스트 보존</li>
+    <li>서브 에이전트 간 통신 불가</li>
+    <li>작업 완료 후 메인에 1회 보고</li>
+  </ul>
+  <span class="page-num">9</span>
+</div>
+
+<!-- Page 10: 서브에이전트 vs 에이전트 팀 비교 -->
+<div class="page">
+  <h2 class="page-heading">서브에이전트 vs 에이전트 팀</h2>
+  
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px;">
+    <!-- 서브에이전트 -->
+    <div style="text-align: center;">
+      <h3 style="font-size: 20px; margin-bottom: 20px; color: var(--text);">서브에이전트 (Sub-agents)</h3>
+      
+      <!-- 메인 에이전트 -->
+      <div style="margin: 0 auto 20px; width: 180px; padding: 12px 20px; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px;">
+        <p style="margin: 0; font-size: 16px;">메인 에이전트</p>
+      </div>
+      
+      <!-- Task 도구 호출 -->
+      <div style="margin: 0 auto 20px; width: 140px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+        <p style="margin: 0; font-size: 14px; color: var(--subtext);">Task 도구</p>
+      </div>
+      
+      <!-- 서브에이전트들 -->
+      <div style="margin: 0 auto 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 280px;">
+        <div style="padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+          <p style="margin: 0; font-size: 12px;">Explore</p>
+        </div>
+        <div style="padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+          <p style="margin: 0; font-size: 12px;">Plan</p>
+        </div>
+        <div style="padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+          <p style="margin: 0; font-size: 12px;">General</p>
+        </div>
+      </div>
+      
+      <!-- 특징 -->
+      <div style="margin-top: 30px; text-align: left;">
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 메인 에이전트가 생성/관리</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 독립적 컨텍스트 윈도우</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 단방향 통신 (메인→서브)</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 작업별 권한 제한 가능</p>
+        <p style="font-size: 14px; color: var(--text-secondary);">• 컨텍스트 절약 목적</p>
+      </div>
+    </div>
+    
+    <!-- 에이전트 팀 -->
+    <div style="text-align: center;">
+      <h3 style="font-size: 20px; margin-bottom: 20px; color: var(--text);">에이전트 팀 (Agent Teams)</h3>
+      
+      <!-- 독립된 Claude Code 인스턴스들 -->
+      <div style="margin: 0 auto 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 320px;">
+        <div style="padding: 16px 10px; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px;">
+          <p style="margin: 0; font-size: 14px;">Claude 1</p>
+        </div>
+        <div style="padding: 16px 10px; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px;">
+          <p style="margin: 0; font-size: 14px;">Claude 2</p>
+        </div>
+        <div style="padding: 16px 10px; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px;">
+          <p style="margin: 0; font-size: 14px;">Claude 3</p>
+        </div>
+      </div>
+      
+      <!-- 파일 기반 통신 -->
+      <div style="margin: 0 auto 20px; width: 200px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+        <p style="margin: 0; font-size: 14px; color: var(--subtext);">파일/커밋 통신</p>
+      </div>
+      
+      <!-- 특징 -->
+      <div style="margin-top: 30px; text-align: left;">
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 독립적인 Claude 인스턴스</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 각자 전체 프로젝트 컨텍스트</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 비동기 파일 기반 협업</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 모든 에이전트 전체 권한</p>
+        <p style="font-size: 14px; color: var(--text-secondary);">• 대규모 병렬 개발 목적</p>
+      </div>
+    </div>
+  </div>
+  
+  <div style="margin-top: 32px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: center;">
+    <p style="margin: 0; font-size: 16px; color: var(--text);">
+      <strong style="color: var(--accent);">서브에이전트</strong>는 메인의 보조 역할, 
+      <strong style="color: var(--accent);">에이전트 팀</strong>은 독립적인 협업 파트너
+    </p>
+  </div>
+  
+  <span class="page-num">10</span>
+</div>
+
+<!-- Page 11: 에이전트 팀 -->
+<div class="page">
+  <h2 class="page-heading">에이전트 팀 vs 다이나믹 워크플로우</h2>
+  
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px;">
+    <!-- Agent Teams -->
+    <div style="text-align: center;">
+      <h3 style="font-size: 20px; margin-bottom: 20px; color: var(--text);">Agent Teams</h3>
+      
+      <!-- You -->
+      <div style="margin: 0 auto 20px; width: 140px; padding: 12px 20px; background: var(--surface); border: 2px solid var(--border); border-radius: 12px;">
+        <p style="margin: 0; font-size: 16px;">You</p>
+      </div>
+      
+      <!-- Branches to agents -->
+      <div style="margin: 0 auto 20px; height: 80px; position: relative;">
+        <svg style="width: 100%; height: 100%;">
+          <line x1="50%" y1="0" x2="20%" y2="60" stroke="var(--border)" stroke-width="2"/>
+          <line x1="50%" y1="0" x2="50%" y2="60" stroke="var(--border)" stroke-width="2"/>
+          <line x1="50%" y1="0" x2="80%" y2="60" stroke="var(--border)" stroke-width="2"/>
+        </svg>
+        
+        <div style="position: absolute; left: 0; bottom: 0; width: 90px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+          <p style="margin: 0; font-size: 14px;">Agent 1</p>
+        </div>
+        <div style="position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; width: 90px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+          <p style="margin: 0; font-size: 14px;">Agent 2</p>
+        </div>
+        <div style="position: absolute; right: 0; bottom: 0; width: 90px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;">
+          <p style="margin: 0; font-size: 14px;">Agent 3</p>
+        </div>
+      </div>
+      
+      <!-- Features -->
+      <div style="margin-top: 30px; text-align: left;">
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 사용자가 직접 조율</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 2-5개 에이전트</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 자동 검증 없음</p>
+        <p style="font-size: 14px; color: var(--text-secondary);">• 중단 시 재개 불가</p>
+      </div>
+    </div>
+    
+    <!-- Dynamic Workflows -->
+    <div style="text-align: center;">
+      <h3 style="font-size: 20px; margin-bottom: 20px; color: var(--text);">Dynamic Workflows</h3>
+      
+      <!-- Your prompt -->
+      <div style="margin: 0 auto 20px; width: 180px; padding: 12px 20px; background: var(--surface); border: 2px solid var(--border); border-radius: 12px;">
+        <p style="margin: 0; font-size: 16px;">Your prompt</p>
+      </div>
+      
+      <!-- Claude orchestrates -->
+      <div style="margin: 0 auto 20px; width: 220px; padding: 12px 20px; background: var(--surface); border: 2px solid var(--accent); border-radius: 12px;">
+        <p style="margin: 0; font-size: 16px; color: var(--text);">Claude orchestrates</p>
+      </div>
+      
+      <!-- Many agents -->
+      <div style="margin: 0 auto 20px; display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: 240px;">
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+        <div style="aspect-ratio: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 4px;"></div>
+      </div>
+      
+      <!-- Features -->
+      <div style="margin-top: 30px; text-align: left;">
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 자동 오케스트레이션</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 10-100+ 에이전트</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 적대적 검증</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">• 중단 시 재개 가능</p>
+        <p style="font-size: 14px; color: var(--text-secondary);">• 수렴 반복</p>
+      </div>
+    </div>
+  </div>
+  
+  <span class="page-num">11</span>
+</div>
+
+<!-- Page 12: 언제 사용할까 -->
+<div class="page">
+  <h2 class="page-heading">새 기능이 나왔다고 무조건 써야 할까?</h2>
+  <div class="big-number">NO</div>
+  <p class="big-number-label">아닙니다</p>
+  <div class="divider" style="margin: 32px 0;"></div>
+  <p class="page-body">
+    워크플로우는 코드를 엄청나게 많이 다룰 때 빛을 봅니다:
+  </p>
+  <ul class="bullet-list" style="margin-top: 16px;">
+    <li>PR 전체 훑기</li>
+    <li>코드베이스 전체 분석</li>
+    <li>대규모 마이그레이션</li>
+  </ul>
+  <p class="page-body" style="margin-top: 24px;">
+    지금 내 문제를 이게 풀어주느냐, <span class="highlight">그것만 보세요</span>.
+  </p>
+  <span class="page-num">12</span>
+</div>
+
+<!-- Page 13: 깊이 vs 너비 -->
+<div class="page">
+  <h2 class="page-heading">/goal vs 다이나믹 워크플로우</h2>
+  <div class="split-grid">
+    <div class="split-col">
+      <span class="split-col-label">/goal (깊이)</span>
+      <p class="page-body">반복문처럼 계속 체크</p>
+      <p class="page-body">"끝났냐? 아니면 또 돌아"</p>
+      <p class="page-body">24시간 이상도 가능</p>
+    </div>
+    <div class="split-col">
+      <span class="split-col-label">워크플로우 (너비)</span>
+      <p class="page-body">에이전트 50개가 가로로 펼쳐짐</p>
+      <p class="page-body">각자 다른 작업 수행</p>
+      <p class="page-body">한 번 실행 후 종합</p>
+    </div>
+  </div>
+  <p class="page-body" style="text-align: center; margin-top: 32px;">
+    <strong>계속 검토하며 파고들기 → /goal</strong><br>
+    <strong>한 번에 넓게 펼쳐 돌리기 → 워크플로우</strong>
+  </p>
+  <span class="page-num">13</span>
+</div>
+
+<!-- Page 14: 비용과 제한 -->
+<div class="page">
+  <h2 class="page-heading">그래서 토큰은 얼마나 쓰이나요</h2>
+  <p class="page-body">
+    각 에이전트가 독립적인 클로드 인스턴스로 실행됩니다.
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>각 에이전트별 독립 컨텍스트</li>
+    <li>입력 토큰 위주 소비</li>
+    <li>에이전트 수에 비례한 토큰 증가</li>
+  </ul>
+  <div class="divider" style="margin: 32px 0;"></div>
+  <p class="page-body">
+    <strong>제한사항:</strong><br>
+    동시 실행: 최대 <span class="highlight">16개</span><br>
+    누적 실행: 최대 <span class="highlight">1,000개</span>
+  </p>
+  <span class="page-num">14</span>
+</div>
+
+<!-- Page 15: 실습 -->
+<div class="page">
+  <h2 class="page-heading">이제 실습해봅시다</h2>
+  <p class="page-body">
+    <strong>Flask</strong> - 파이썬 기반 경량 웹 프레임워크로 실습합니다.
+  </p>
+  
+  <div class="divider" style="margin: 24px 0;"></div>
+  
+  <p class="page-body" style="margin-bottom: 20px;">
+    아래 프롬프트를 그대로 복사해서 실행해보세요:
+  </p>
+  
+  <div class="code-block">
+    <span class="kw">flask 레포 전체를 분석하는 워크플로우를 돌려줘.</span><br>
+    <span class="kw">핵심 컴포넌트별로 정리하고 아키텍처를 도식화해줘.</span>
+  </div>
+  
+  <p class="page-body" style="margin-top: 24px;">
+    <strong>예상 소요:</strong> 10-15분<br>
+    <strong>예상 토큰:</strong> 100만-200만 개
+  </p>
+  
+  <span class="page-num">15</span>
+</div>
+
+<!-- Page 16: 울트라 코드 -->
+<div class="page">
+  <span class="page-label">추가 기능</span>
+  <h2 class="page-heading">울트라 코드 ⚡</h2>
+  <p class="page-body">
+    /effort 명령의 최고 단계
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>Extra High 추론 + 자동 워크플로우</li>
+    <li>프롬프트마다 거의 다 워크플로우로 처리</li>
+    <li>권한 확인 최소화</li>
+    <li><span class="highlight">가장 똑똑하지만 가장 비쌈</span></li>
+  </ul>
+  <p class="page-body" style="margin-top: 32px; text-align: center; font-size: 20px;">
+    ⚠️ <strong>조심해서 사용하세요</strong>
+  </p>
+  <span class="page-num">16</span>
+</div>
+
+<!-- Page 17: 딥서치 -->
+<div class="page">
+  <span class="page-label">추가 기능</span>
+  <h2 class="page-heading">숨어 있는 기능: /deepsearch</h2>
+  <p class="page-body">
+    자동 워크플로우 리서치
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>여러 에이전트가 동시 조사</li>
+    <li>찾은 주장에 대해 서로 투표</li>
+    <li>출처 포함된 딥리서치 보고서 생성</li>
+  </ul>
+  <p class="page-body" style="margin-top: 32px;">
+    리서치 많이 하시는 분이면 <span class="highlight">테스트해볼 만합니다</span>
+  </p>
+  <span class="page-num">17</span>
+</div>
+
+<!-- Page 18: 한 장 정리 -->
+<div class="page">
+  <h2 class="page-heading">한 장으로 정리합니다</h2>
+  <table class="data-table" style="margin-top: 32px;">
+    <tr>
+      <th>상황</th>
+      <th>도구</th>
+    </tr>
+    <tr>
+      <td>빠른 질문 하나</td>
+      <td class="accent">그냥 물어보기</td>
+    </tr>
+    <tr>
+      <td>반복되는 작업</td>
+      <td class="accent">스킬</td>
+    </tr>
+    <tr>
+      <td>따로 처리할 잡일</td>
+      <td class="accent">서브 에이전트</td>
+    </tr>
+    <tr>
+      <td>서로 대화하는 팀</td>
+      <td class="accent">에이전트 팀</td>
+    </tr>
+    <tr>
+      <td>기준 충족까지 반복</td>
+      <td class="accent">/goal</td>
+    </tr>
+    <tr>
+      <td>거대한 병렬 작업</td>
+      <td class="accent">워크플로우</td>
+    </tr>
+  </table>
+  <span class="page-num">18</span>
+</div>
+
+<!-- Page 19: 핵심 질문 -->
+<div class="page">
+  <h2 class="page-heading">핵심 질문</h2>
+  <div style="display: flex; align-items: center; justify-content: center; flex: 1;">
+    <div style="text-align: center;">
+      <p class="quote-text">
+        "이 작업이 동시에 따로따로 돌릴 수 있는<br>
+        <span style="color: var(--accent);">여러 조각으로 쪼개지나?</span>"
+      </p>
+      <p class="page-body" style="margin-top: 32px;">
+        쪼개지면 워크플로우 사용<br>
+        안 쪼개지면 다른 도구 사용
+      </p>
+    </div>
+  </div>
+  <span class="page-num">19</span>
+</div>
+
+<!-- Page 20: 정리 -->
+<div class="page">
+  <h2 class="page-heading">정리</h2>
+  <p class="page-body">
+    다이나믹 워크플로우는<br>
+    <span class="highlight">동시에 여러 조각으로 쪼갤 수 있는<br>
+    크고 넓은 작업을 위한 도구</span>
+  </p>
+  <div class="divider" style="margin: 32px 0;"></div>
+  <p class="page-body">
+    여러분이 할 일은 모든 기능을 다 쓰는 게 아닙니다.<br>
+    지금 내 문제가 어떤 모양인지 보고,<br>
+    거기에 맞는 도구 하나를 고르는 거예요.
+  </p>
+  <p class="page-body" style="margin-top: 24px;">
+    <strong>워크플로우를 안 쓴다고 뒤처지는 거 아닙니다.</strong>
+  </p>
+  <span class="page-num">20</span>
+</div>
+
+<!-- Page 21: 실습 가이드 -->
+<div class="page">
+  <h2 class="page-heading">다이나믹 워크플로우 직접 실행해보기</h2>
+  
+  <p class="page-body">
+    <strong>Flask</strong> - 파이썬 기반 경량 웹 프레임워크로 실습합니다.
+  </p>
+  
+  <div class="divider" style="margin: 24px 0;"></div>
+  
+  <p class="page-body" style="margin-bottom: 20px;">
+    아래 프롬프트를 그대로 복사해서 실행해보세요:
+  </p>
+  
+  <div class="code-block">
+    <span class="kw">flask 레포 전체를 분석하는 워크플로우를 돌려줘.</span><br>
+    각 핵심 모듈(app, blueprints, cli, ctx, helpers 등)마다 에이전트를 하나씩 붙여서<br>
+    <span class="cm">- 이 모듈의 역할</span><br>
+    <span class="cm">- 다른 모듈과의 의존 관계</span><br>
+    <span class="cm">- 핵심 진입점 함수</span><br>
+    를 정리하게 하고,<br>
+    마지막에 종합 에이전트 한 명이 전체 아키텍처를 하나의 마크다운 다이어그램으로 합쳐줘.<br>
+    <span class="kw">일꾼 에이전트는 전부 Haiku로 돌리고</span>, 결과물은 <span class="str">architecture.md</span> 파일 하나로 만들어줘.
+  </div>
+  
+  <div style="margin-top: 32px;">
+    <h3 style="font-size: 20px; color: var(--text); margin-bottom: 16px;">예상 결과</h3>
+    <ul class="bullet-list">
+      <li>10개 이상의 에이전트가 동시 실행</li>
+      <li>각 모듈별 상세 분석 보고서</li>
+      <li>전체 아키텍처 다이어그램이 포함된 <code>architecture.md</code></li>
+    </ul>
+  </div>
+  
+  <span class="page-num">21</span>
+</div>
+
+<!-- Page 22: 한 장 요약 -->
+<div class="page">
+  <h2 class="page-heading" style="text-align: center; margin-bottom: 40px;">한 장으로 보는 <span style="color: var(--accent);">전체 그림</span></h2>
+  
+  <div style="margin: 0 auto; max-width: 600px;">
+    <div style="margin-bottom: 24px;">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">빠른 질문 하나</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong>그냥 물어보기</strong>
+      </p>
+    </div>
+    
+    <div style="margin-bottom: 24px;">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">반복하는 작업</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong style="color: #7ac;">스킬</strong>
+      </p>
+    </div>
+    
+    <div style="margin-bottom: 24px;">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">지저분한 부수 작업</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong style="color: #a7c;">서브 에이전트</strong>
+      </p>
+    </div>
+    
+    <div style="margin-bottom: 24px;">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">대화하는 작은 팀</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong style="color: #ca7;">에이전트 팀</strong>
+      </p>
+    </div>
+    
+    <div style="margin-bottom: 24px;">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">목표 달성까지 반복</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong style="color: #5cf;">/goal</strong>
+      </p>
+    </div>
+    
+    <div style="margin-bottom: 32px;">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">거대한 병렬 작업</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong style="color: #7ca;">워크플로우</strong>
+        <span style="color: var(--muted); font-size: 14px;"> (청구서 주의)</span>
+      </p>
+    </div>
+    
+    <div style="margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border);">
+      <p class="page-body">
+        <span style="color: var(--text-secondary);">앱에 연결하기</span>
+        <span style="color: var(--accent); margin: 0 16px;">→</span>
+        <strong>MCP</strong>
+        <span style="color: var(--muted); font-size: 14px;"> (위 모든 기능과 함께 사용)</span>
+      </p>
+    </div>
+  </div>
+  
+  <span class="page-num">22</span>
+</div>
+
+</body>
+</html>

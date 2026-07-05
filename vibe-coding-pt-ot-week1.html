@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1:1 바이브코딩 PT — OT &amp; 1주차 운영 정리</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 42px; font-weight: 800; line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+.step-list {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 32px; height: 32px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.step-text strong { color: var(--text); }
+
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px;
+  align-items: start;
+}
+.split-col-label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 14px; display: block;
+}
+
+.quote-text {
+  font-size: 28px; font-weight: 700; line-height: 1.5;
+  color: var(--text); word-break: keep-all;
+}
+.quote-text span { color: var(--accent); }
+.quote-sub {
+  font-size: 17px; color: var(--muted); line-height: 1.7;
+  margin-top: 20px; word-break: keep-all;
+}
+
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-accent { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-green  { background: rgba(0,255,135,0.08); color: var(--green);  border: 1px solid rgba(0,255,135,0.25); }
+
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+.note-card {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 16px 20px;
+  font-size: 15px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.note-card strong { color: var(--text); }
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 24px; }
+  .page-title { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — 표지 -->
+<div class="page" id="page-1">
+  <div class="page-glow"></div>
+  <span class="page-label">Onboarding · Week 0</span>
+  <h1 class="page-title">
+    1:1 바이브코딩 PT<br>
+    <span>오리엔테이션</span>
+  </h1>
+  <p class="page-subtitle">스스로 공부하는 힘을 기릅니다.</p>
+  <div class="page-num">1</div>
+</div>
+
+<!-- PAGE 2 — PT식 수업 (사진) -->
+<div class="page" id="page-2" style="padding:0; aspect-ratio: 900 / 506;">
+  <img src="assets/pt-coaching.png" alt="PT식 수업" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;">
+  <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.55) 0%, transparent 32%); pointer-events:none;"></div>
+  <span class="page-label" style="position:absolute; top:40px; left:48px; z-index:2; font-size:34px;">PT식 수업</span>
+  <div class="page-num" style="color:#fff; z-index:2;">2</div>
+</div>
+
+<!-- PAGE 3 — 공부하는 방법을 알려드립니다 -->
+<div class="page" id="page-3">
+  <span class="page-label">PT 핵심 철학</span>
+  <h2 class="page-title">공부하는 <span>방법</span>을 알려드립니다.</h2>
+  <p class="page-subtitle">공부를 대신 해주지 못합니다.</p>
+  <div class="page-num">3</div>
+</div>
+
+<!-- PAGE 4 — 습관 강화 / 교정 -->
+<div class="page" id="page-4">
+  <span class="page-label">PT 핵심 철학</span>
+  <h2 class="page-title">좋은 습관은 <span>강화</span>,<br>안 좋은 습관은 <span>뜯어 고칩니다</span>.</h2>
+  <div class="page-num">4</div>
+</div>
+
+<!-- PAGE 5 — 1:1 맞춤 -->
+<div class="page" id="page-5">
+  <div class="page-glow"></div>
+  <span class="page-label">PT 핵심 철학</span>
+  <h2 class="page-title"><span>1:1 맞춤</span> 수업</h2>
+  <div class="page-num">5</div>
+</div>
+
+<!-- PAGE 6 — 결국은 기본기 -->
+<div class="page" id="page-6">
+  <div class="page-glow"></div>
+  <span class="page-label">PT 핵심 철학</span>
+  <h2 class="page-title">결국은 <span>기본기</span>.</h2>
+  <p class="page-subtitle">아무리 새로운 기술이 나와도 기본 지식은 변하지 않습니다.</p>
+  <div class="page-num">6</div>
+</div>
+
+<!-- PAGE 7 — 수업 구성 -->
+<div class="page" id="page-7">
+  <span class="page-label">수업 구성</span>
+  <h2 class="page-heading">수업은 이렇게 <span>진행됩니다</span></h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>학습 일지 피드백</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>꼬리질문</strong> (이론, 코딩 과제)</div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>개념 보충 설명</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-text"><strong>과제 안내</strong></div>
+    </div>
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+<!-- PAGE 8 — 수업 운영 원칙 -->
+<div class="page" id="page-8">
+  <span class="page-label">수업 운영 원칙</span>
+  <h2 class="page-heading">기본 운영 <span>약속</span></h2>
+  <ul class="bullet-list">
+    <li><strong>수업 시간</strong> — 60분, 주 4회</li>
+    <li><strong>취소 및 변경</strong> — 24시간 전 취소·변경은 차감됩니다.</li>
+    <li><strong>화면 녹화 진행</strong> — 회원 복습용으로 제공</li>
+    <li><strong>녹화 열람</strong> — 코치가 더 잘 알려드리기 위한 참고용 (코치만 열람, 안심하셔도 됩니다)</li>
+    <li><strong>수업 자료</strong> — PDF로 제공</li>
+  </ul>
+  <div class="page-num">8</div>
+</div>
+
+<!-- PAGE 4 — 수업 방식 & 코딩 과제 규칙 -->
+<div class="page" id="page-9">
+  <span class="page-label">수업 방식</span>
+  <h2 class="page-heading">공부해오고 → 제대로 이해했는지 <span>꼬리질문</span></h2>
+  <ul class="bullet-list">
+    <li>1:1로 일일이 설명하지 않습니다.</li>
+    <li>회원이 <strong>스스로 공부해오고</strong> → 코치가 질문하는 방식</li>
+    <li>과제는 <span class="accent">[이론 과제] + [코딩 과제]</span> 2종</li>
+  </ul>
+  <div class="page-num">9</div>
+</div>
+
+<!-- PAGE 8 — 주간 과제 -->
+<div class="page" id="page-10">
+  <span class="page-label">주간 과제</span>
+  <h2 class="page-heading">과제 <span>방법 안내</span></h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>학습 일지 작성</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>이론 과제</strong></div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>코딩 과제</strong></div>
+    </div>
+  </div>
+  <div class="page-num">10</div>
+</div>
+
+<!-- PAGE 13 — 학습 일지 -->
+<div class="page" id="page-11" style="align-items:center;">
+  <h2 class="page-heading" style="align-self:flex-start; margin-bottom:20px;">학습 일지 <span>작성법</span></h2>
+  <img src="assets/slide-after-12.png" alt="학습 일지" style="max-width:80%; max-height:360px; width:auto; height:auto; object-fit:contain; display:block; border-radius:8px;">
+  <div class="page-num">11</div>
+</div>
+
+<!-- PAGE 14 — 1주차 이론 커리큘럼 (웹) -->
+<div class="page" id="page-12">
+  <span class="page-label">1주차 이론 · 웹의 기초</span>
+  <h2 class="page-heading">이론 과제 1 — <span>웹의 기초</span></h2>
+  <div class="split-grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="split-col">
+      <ul class="bullet-list">
+        <li>웹의 역사</li>
+        <li>웹의 3요소</li>
+        <li>왜 "웹"이라는 이름이 붙었을까?</li>
+        <li>누가 웹을 만들었을까?</li>
+        <li>웹이 나와서 어떤 게 좋아졌을까?</li>
+      </ul>
+    </div>
+    <div class="split-col">
+      <ul class="bullet-list">
+        <li>웹 페이지란?</li>
+        <li>웹 사이트란?</li>
+        <li>HTML이란?</li>
+        <li><span class="accent">"코치가 왜 이 순서로 공부하라 했을까?"</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">12</div>
+</div>
+
+<!-- PAGE 10 — 이론과제 수행 팁 -->
+<div class="page" id="page-13">
+  <div class="page-glow"></div>
+  <span class="page-label">이론 과제 수행 팁</span>
+  <p class="quote-text">
+    새로운 개념이 나오면 <span>스스로</span> 꼬리질문 하기
+  </p>
+  <ul class="bullet-list" style="margin-top:28px;">
+    <li><strong>왜</strong> 이런 이름이 붙었을까?</li>
+    <li><strong>누가 언제 왜</strong> 만들었을까?</li>
+    <li>이게 나와서 <strong>어떤 게 좋아졌을까?</strong></li>
+    <li>기존의 문제를 <strong>어떻게 해결했을까?</strong></li>
+  </ul>
+  <div class="page-num">13</div>
+</div>
+
+<!-- PAGE 11 — 코딩 과제 1 -->
+<div class="page" id="page-14">
+  <span class="page-label">1주차 코딩 과제</span>
+  <h2 class="page-heading">코딩 과제 1 — <span>직접 만들기</span></h2>
+  <div class="note-card">
+    본인이 만들고 싶은 <strong>1페이지</strong>를 <strong>HTML로 직접</strong> 작성해오기.
+  </div>
+  <div class="page-num">14</div>
+</div>
+
+<!-- PAGE 17 — 코딩 과제 팁 -->
+<div class="page" id="page-15">
+  <span class="page-label">코딩 과제 팁</span>
+  <h2 class="page-heading">본인이 코드를 <span>직접</span> 작성합니다.</h2>
+  <div style="display:flex; flex-direction:column; gap:18px; margin-top:8px;">
+    <p class="page-body" style="font-size:20px;"><span style="color:#ff4d4d; font-weight:800;">✕</span> "이런 기능 만들어줘."</p>
+    <p class="page-body" style="font-size:20px;"><span style="color:var(--green); font-weight:800;">◯</span> "이런 기능 <strong>직접 만들 건데</strong>, 알아야 하는 <span class="highlight">개념과 예제 코드</span>를 알려줘."</p>
+  </div>
+  <div class="page-num">15</div>
+</div>
+
+<!-- PAGE 18 — 전체 커리큘럼 -->
+<div class="page" id="page-16">
+  <h2 class="page-heading">전체 <span>커리큘럼</span></h2>
+  <div class="split-grid">
+    <div class="split-col">
+      <span class="split-col-label">Basic 과정 · 4~6주</span>
+      <ul class="bullet-list">
+        <li>기초 코딩 역량</li>
+        <li>IT 기본지식</li>
+        <li>AI 활용법</li>
+      </ul>
+    </div>
+    <div class="split-col">
+      <span class="split-col-label">Builder 과정 · 4~6주</span>
+      <ul class="bullet-list">
+        <li>작품 설계 및 개발</li>
+        <li>IT 심화 지식</li>
+      </ul>
+    </div>
+    <div class="split-col">
+      <span class="split-col-label">Pro 과정</span>
+      <ul class="bullet-list">
+        <li>수익화</li>
+        <li>보안</li>
+        <li>하네스 설계</li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-num">16</div>
+</div>
+
+<!-- PAGE 19 — 기초 코딩 역량 -->
+<div class="page" id="page-17">
+  <span class="page-label">Basic 과정</span>
+  <h2 class="page-heading">기초 코딩 <span>역량</span></h2>
+  <ul class="bullet-list">
+    <li>HTML, CSS, JavaScript 이해</li>
+    <li>선언형 vs 명령형 프로그래밍 이해</li>
+    <li>조건문, 반복문, 함수, 클래스</li>
+  </ul>
+  <div class="page-num">17</div>
+</div>
+
+<!-- PAGE 20 — IT 기본지식 -->
+<div class="page" id="page-18">
+  <span class="page-label">Basic 과정</span>
+  <h2 class="page-heading">IT <span>기본지식</span></h2>
+  <ul class="bullet-list">
+    <li>웹의 기초</li>
+    <li>프론트엔드</li>
+    <li>네트워크</li>
+    <li>서버</li>
+    <li>데이터베이스</li>
+  </ul>
+  <div class="page-num">18</div>
+</div>
+
+<!-- PAGE 19 — 사전조사 · 환경 -->
+<div class="page" id="page-19">
+  <span class="page-label">사전조사 · 1/2</span>
+  <h2 class="page-heading">환경 <span>점검</span></h2>
+  <ul class="bullet-list">
+    <li>OS 환경 (Windows / Mac)</li>
+    <li>사용 중인 IDE</li>
+    <li>구독 중인 AI 서비스 (플랜까지)</li>
+    <li>Github 아이디</li>
+  </ul>
+  <div class="page-num">19</div>
+</div>
+
+<!-- PAGE 20 — 사전조사 · 학습 성향 -->
+<div class="page" id="page-20">
+  <span class="page-label">사전조사 · 2/2</span>
+  <h2 class="page-heading">학습 <span>성향</span> 체크</h2>
+  <ul class="bullet-list">
+    <li>피드백 세기</li>
+    <li>과제량</li>
+  </ul>
+  <div class="page-num">20</div>
+</div>
+
+<!-- PAGE 21 — Q&A -->
+<div class="page" id="page-21">
+  <div class="page-glow"></div>
+  <h1 class="page-title" style="text-align:center;"><span>Q&amp;A</span></h1>
+  <div class="page-num">21</div>
+</div>
+
+</body>
+</html>

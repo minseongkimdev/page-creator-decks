@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>클로드 코드 다이나믹 워크플로우</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ── 페이지 배경 글로우 (선택적) ── */
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.08) 0%, transparent 70%);
+}
+
+/* ── 페이지 번호 ── */
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 섹션 구분선 (페이지 내 상단) ── */
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+/* ── 타이포그래피 ── */
+.page-title {
+  font-size: 42px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 20px; color: var(--subtext); line-height: 1.6;
+  margin-top: 16px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 28px; font-weight: 700; line-height: 1.2;
+  color: var(--text); margin-bottom: 24px;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12);
+  color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 15px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── 불릿 리스트 ── */
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); }
+
+/* ── 넘버 리스트 (steps) ── */
+.step-list {
+  display: flex; flex-direction: column; gap: 16px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 32px; height: 32px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.65;
+  word-break: keep-all;
+}
+.step-text strong { color: var(--text); }
+
+/* ── 2컬럼 split ── */
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  align-items: start;
+}
+.split-col {}
+.split-col-label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 12px; display: block;
+}
+
+/* ── 강조 숫자/인용 (highlight) ── */
+.big-number {
+  font-size: 88px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 12px;
+  word-break: keep-all;
+}
+.quote-text {
+  font-size: 26px; font-weight: 700; line-height: 1.5;
+  color: var(--text); word-break: keep-all;
+}
+/* 큰 따옴표 글리프(::before content: '"') 등 장식용 인용 부호 금지 */
+
+/* ── 인라인 테이블 ── */
+.data-table {
+  width: 100%; border-collapse: collapse;
+}
+.data-table th {
+  padding: 10px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.05em;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 12px 16px; border-bottom: 1px solid #1a1a1a;
+  font-size: 15px; color: var(--subtext);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.accent { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+
+/* ── 코드 블록 ── */
+.code-block {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 14px; line-height: 1.7;
+  color: #ccc;
+  overflow-x: auto;
+}
+.code-block .kw { color: var(--accent); }
+.code-block .str { color: var(--green); }
+.code-block .cm { color: #555; }
+
+/* ── 태그/배지 ── */
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-accent { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-green  { background: rgba(0,255,135,0.08); color: var(--green);  border: 1px solid rgba(0,255,135,0.25); }
+.badge-muted  { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid #2a2a2a; }
+
+/* ── 분리선 ── */
+.divider { height: 1px; background: linear-gradient(90deg, var(--accent), transparent); margin: 20px 0; width: 60px; }
+
+/* ── 반응형 (소형 화면에서 페이지 축소) ── */
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 32px; }
+  body { padding: 24px 16px; }
+  .split-grid { grid-template-columns: 1fr; gap: 24px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Page 1: 표지 -->
+<div class="page">
+  <div class="page-glow"></div>
+  <h1 class="page-title">
+    OPUS 4.8 출시<br>
+    <span>다이나믹 워크플로우</span>
+  </h1>
+  <p class="page-subtitle">한 방에 정리해드립니다</p>
+  <span class="page-num">1</span>
+</div>
+
+<!-- Page 2: 오프닝 훅 -->
+<div class="page">
+  <h2 class="page-heading">OPUS 4.8이 나왔습니다</h2>
+  <p class="page-body">
+    OPUS 4.7 나온 지 딱 <span class="highlight">41일</span> 만입니다. 앤트로픽 역사상 가장 빠른 업데이트 주기예요.
+  </p>
+  <div class="divider"></div>
+  <p class="page-body">
+    이번 업데이트엔 축이 두 개 있는데요:
+  </p>
+  <ul class="bullet-list">
+    <li><strong>더 정직한 모델</strong> — 모르는 건 모른다고 인정</li>
+    <li><strong class="accent">다이나믹 워크플로우</strong> — 소형 개발 조직처럼 병렬 실행</li>
+  </ul>
+  <span class="page-num">2</span>
+</div>
+
+<!-- Page 3: 실제 사례 -->
+<div class="page">
+  <h2 class="page-heading">제가 방금 돌려본 것</h2>
+  <p class="page-body">
+    제 스킬 41개를 분석하는 워크플로우였는데요. 클로드가 알아서 하이쿠 채점 에이전트를 <span class="highlight">41개 동시에</span> 띄웠습니다.
+  </p>
+  <div class="divider"></div>
+  <ul class="bullet-list">
+    <li>입력 토큰: <strong>500만 개</strong></li>
+    <li>결과물: 스킬 순위 + 개선안 정리된 HTML</li>
+    <li>다른 워크플로우로는 <span class="accent">한 프롬프트로 월 구독료의 절반을 30분 만에 소진</span></li>
+  </ul>
+  <span class="page-num">3</span>
+</div>
+
+<!-- Page 4: 개념 정리 시작 -->
+<div class="page">
+  <h2 class="page-heading">일단 헷갈리는 것부터 정리합니다</h2>
+  <ul class="bullet-list" style="margin-top: 32px;">
+    <li>스킬</li>
+    <li>서브 에이전트</li>
+    <li>에이전트 팀</li>
+    <li>/goal</li>
+  </ul>
+  <p class="page-body" style="margin-top: 32px;">
+    그럼 도대체 <span class="highlight">워크플로우</span>는 뭐가 다르고, 언제 쓰라는 걸까요?
+  </p>
+  <span class="page-num">4</span>
+</div>
+
+<!-- Page 5: 스킬 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">스킬 (Skill)</h2>
+  <p class="page-body">
+    <strong>재사용하는 레시피</strong> — 요리 레시피처럼 한 번 적어두면 똑같은 작업마다 그대로 실행
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>서브 에이전트도 가져다 씀</li>
+    <li>워크플로우 안에서도 사용 가능</li>
+    <li>반복 작업의 표준화</li>
+  </ul>
+  <span class="page-num">5</span>
+</div>
+
+<!-- Page 6: 서브 에이전트 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">서브 에이전트</h2>
+  <p class="page-body">
+    <strong>옆에서 일하는 보조</strong> — 메인 세션과 컨텍스트 창을 공유하지 않음
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>메인 창이 지저분해지지 않음</li>
+    <li>서브 에이전트끼리는 대화 불가</li>
+    <li>각자 일 끝내고 메인에만 보고</li>
+  </ul>
+  <span class="page-num">6</span>
+</div>
+
+<!-- Page 7: 에이전트 팀 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">에이전트 팀</h2>
+  <p class="page-body">
+    <strong>단톡방</strong> — 서로 대화하며 협업하는 구조
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>할 일 목록 공유</li>
+    <li>각자 역할과 도구 보유</li>
+    <li>토론하며 하나의 목표 추진</li>
+    <li>대화 비용으로 요금 상승</li>
+  </ul>
+  <span class="page-num">7</span>
+</div>
+
+<!-- Page 8: 워크플로우 -->
+<div class="page">
+  <span class="page-label">개념 정리</span>
+  <h2 class="page-heading">다이나믹 워크플로우</h2>
+  <p class="page-body">
+    <strong>클로드가 짠 스크립트가 돌리는 에이전트 군단</strong> — 수십~수백 개 에이전트를 스크립트로 제어
+  </p>
+  <div class="divider" style="margin: 24px 0;"></div>
+  <p class="page-body">
+    <strong style="color: var(--accent);">핵심 차이: 누가 계획을 들고 있느냐</strong><br>
+    워크플로우는 JS 파일이 실행 계획을 관리
+  </p>
+  <span class="page-num">8</span>
+</div>
+
+<!-- Page 9: 사다리 개념 -->
+<div class="page">
+  <h2 class="page-heading">사다리처럼 한 칸씩 올라갑니다</h2>
+  <div class="step-list">
+    <div class="step-item">
+      <span class="step-num">1</span>
+      <span class="step-text">메인 클로드 — 단순 질의응답</span>
+    </div>
+    <div class="step-item">
+      <span class="step-num">2</span>
+      <span class="step-text">스킬 — 반복 작업 자동화</span>
+    </div>
+    <div class="step-item">
+      <span class="step-num">3</span>
+      <span class="step-text">서브 에이전트 — 독립 작업 처리</span>
+    </div>
+    <div class="step-item">
+      <span class="step-num">4</span>
+      <span class="step-text">에이전트 팀 — 협업 필요 작업</span>
+    </div>
+    <div class="step-item">
+      <span class="step-num">5</span>
+      <span class="step-text"><strong>워크플로우 — 대규모 병렬 처리</strong></span>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 24px;">
+    ⬆️ 올라갈수록 강력하지만 비싸고 위험
+  </p>
+  <span class="page-num">9</span>
+</div>
+
+<!-- Page 10: 언제 사용할까 -->
+<div class="page">
+  <h2 class="page-heading">새 기능이 나왔다고 무조건 써야 할까?</h2>
+  <div class="big-number">NO</div>
+  <p class="big-number-label">아닙니다</p>
+  <div class="divider" style="margin: 32px 0;"></div>
+  <p class="page-body">
+    워크플로우는 코드를 엄청나게 많이 다룰 때 빛을 봅니다:
+  </p>
+  <ul class="bullet-list" style="margin-top: 16px;">
+    <li>PR 전체 훑기</li>
+    <li>코드베이스 전체 분석</li>
+    <li>대규모 마이그레이션</li>
+  </ul>
+  <p class="page-body" style="margin-top: 24px;">
+    지금 내 문제를 이게 풀어주느냐, <span class="highlight">그것만 보세요</span>.
+  </p>
+  <span class="page-num">10</span>
+</div>
+
+<!-- Page 11: 깊이 vs 너비 -->
+<div class="page">
+  <h2 class="page-heading">깊이냐 너비냐</h2>
+  <div class="split-grid">
+    <div class="split-col">
+      <span class="split-col-label">/goal (깊이)</span>
+      <p class="page-body">반복문처럼 계속 체크</p>
+      <p class="page-body">"끝났냐? 아니면 또 돌아"</p>
+      <p class="page-body">24시간 이상도 가능</p>
+    </div>
+    <div class="split-col">
+      <span class="split-col-label">워크플로우 (너비)</span>
+      <p class="page-body">에이전트 50개가 가로로 펼쳐짐</p>
+      <p class="page-body">각자 다른 작업 수행</p>
+      <p class="page-body">한 번 실행 후 종합</p>
+    </div>
+  </div>
+  <p class="page-body" style="text-align: center; margin-top: 32px;">
+    <strong>계속 검토하며 파고들기 → /goal</strong><br>
+    <strong>한 번에 넓게 펼쳐 돌리기 → 워크플로우</strong>
+  </p>
+  <span class="page-num">11</span>
+</div>
+
+<!-- Page 12: 비용과 제한 -->
+<div class="page">
+  <h2 class="page-heading">그래서 돈은 얼마나 깨지나요</h2>
+  <p class="page-body">
+    에이전트 하나하나가 전부 온전한 클로드 호출입니다.
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>각자 컨텍스트 창 보유</li>
+    <li>대부분 입력 토큰 (출력보다는 저렴)</li>
+    <li>그래도 수십 개면 비용 급증</li>
+  </ul>
+  <div class="divider" style="margin: 32px 0;"></div>
+  <p class="page-body">
+    <strong>제한사항:</strong><br>
+    동시 실행: 최대 <span class="highlight">16개</span><br>
+    누적 실행: 최대 <span class="highlight">1,000개</span>
+  </p>
+  <span class="page-num">12</span>
+</div>
+
+<!-- Page 13: 실제 사용법 -->
+<div class="page">
+  <h2 class="page-heading">실제로 어떻게 부르나요</h2>
+  <div class="code-block">
+    <span class="str">"다이나믹 워크플로우 하나 만들어서 이거 해줘"</span>
+  </div>
+  <p class="page-body" style="margin-top: 24px;">
+    명시적으로 요청해야 실행됨
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>단순히 "워크플로우"라는 단어만으로는 실행 안 됨</li>
+    <li>클로드가 "워크플로우 돌려도 될까요?" 확인</li>
+    <li>/workflows로 진행 상황 모니터링</li>
+    <li>스크립트는 .claude/workflows에 저장</li>
+  </ul>
+  <span class="page-num">13</span>
+</div>
+
+<!-- Page 14: 울트라 코드 -->
+<div class="page">
+  <span class="page-label">추가 기능</span>
+  <h2 class="page-heading">울트라 코드 ⚡</h2>
+  <p class="page-body">
+    /effort 명령의 최고 단계
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>Extra High 추론 + 자동 워크플로우</li>
+    <li>프롬프트마다 거의 다 워크플로우로 처리</li>
+    <li>권한 확인 최소화</li>
+    <li><span class="highlight">가장 똑똑하지만 가장 비쌈</span></li>
+  </ul>
+  <p class="page-body" style="margin-top: 32px; text-align: center; font-size: 20px;">
+    ⚠️ <strong>조심해서 사용하세요</strong>
+  </p>
+  <span class="page-num">14</span>
+</div>
+
+<!-- Page 15: 딥서치 -->
+<div class="page">
+  <span class="page-label">추가 기능</span>
+  <h2 class="page-heading">숨어 있는 기능: /deepsearch</h2>
+  <p class="page-body">
+    자동 워크플로우 리서치
+  </p>
+  <ul class="bullet-list" style="margin-top: 24px;">
+    <li>여러 에이전트가 동시 조사</li>
+    <li>찾은 주장에 대해 서로 투표</li>
+    <li>출처 포함된 딥리서치 보고서 생성</li>
+  </ul>
+  <p class="page-body" style="margin-top: 32px;">
+    리서치 많이 하시는 분이면 <span class="highlight">테스트해볼 만합니다</span>
+  </p>
+  <span class="page-num">15</span>
+</div>
+
+<!-- Page 16: 한 장 정리 -->
+<div class="page">
+  <h2 class="page-heading">한 장으로 정리합니다</h2>
+  <table class="data-table" style="margin-top: 32px;">
+    <tr>
+      <th>상황</th>
+      <th>도구</th>
+    </tr>
+    <tr>
+      <td>빠른 질문 하나</td>
+      <td class="accent">그냥 물어보기</td>
+    </tr>
+    <tr>
+      <td>반복되는 작업</td>
+      <td class="accent">스킬</td>
+    </tr>
+    <tr>
+      <td>따로 처리할 잡일</td>
+      <td class="accent">서브 에이전트</td>
+    </tr>
+    <tr>
+      <td>서로 대화하는 팀</td>
+      <td class="accent">에이전트 팀</td>
+    </tr>
+    <tr>
+      <td>기준 충족까지 반복</td>
+      <td class="accent">/goal</td>
+    </tr>
+    <tr>
+      <td>거대한 병렬 작업</td>
+      <td class="accent">워크플로우</td>
+    </tr>
+  </table>
+  <span class="page-num">16</span>
+</div>
+
+<!-- Page 17: 핵심 질문 -->
+<div class="page">
+  <h2 class="page-heading">핵심 질문</h2>
+  <div style="display: flex; align-items: center; justify-content: center; flex: 1;">
+    <div style="text-align: center;">
+      <p class="quote-text">
+        "이 작업이 동시에 따로따로 돌릴 수 있는<br>
+        <span style="color: var(--accent);">여러 조각으로 쪼개지나?</span>"
+      </p>
+      <p class="page-body" style="margin-top: 32px;">
+        쪼개지면 워크플로우 사용<br>
+        안 쪼개지면 다른 도구 사용
+      </p>
+    </div>
+  </div>
+  <span class="page-num">17</span>
+</div>
+
+<!-- Page 18: 정리 -->
+<div class="page">
+  <h2 class="page-heading">정리</h2>
+  <p class="page-body">
+    다이나믹 워크플로우는<br>
+    <span class="highlight">동시에 여러 조각으로 쪼갤 수 있는<br>
+    크고 넓은 작업을 위한 도구</span>
+  </p>
+  <div class="divider" style="margin: 32px 0;"></div>
+  <p class="page-body">
+    여러분이 할 일은 모든 기능을 다 쓰는 게 아닙니다.<br>
+    지금 내 문제가 어떤 모양인지 보고,<br>
+    거기에 맞는 도구 하나를 고르는 거예요.
+  </p>
+  <p class="page-body" style="margin-top: 24px;">
+    <strong>워크플로우를 안 쓴다고 뒤처지는 거 아닙니다.</strong>
+  </p>
+  <span class="page-num">18</span>
+</div>
+
+</body>
+</html>

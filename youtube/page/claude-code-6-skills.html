@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8년차 개발자가 매일 쓰는 클로드 코드 스킬 6가지</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --canvas:   #0a0a0a;
+  --bg:       #000000;
+  --surface:  #111111;
+  --surface2: #1c1c1c;
+  --border:   #1e1e1e;
+  --text:     #ffffff;
+  --subtext:  #cccccc;
+  --muted:    #888888;
+  --accent:   #FF5500;
+  --green:    #00FF87;
+  --page-w:   900px;
+  --page-h:   506px;
+  --page-gap: 32px;
+  --page-pad: 56px 64px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--page-gap);
+}
+
+.page {
+  width: var(--page-w);
+  min-height: var(--page-h);
+  background: var(--bg);
+  border: 1px solid #1a1a1a;
+  border-radius: 12px;
+  padding: var(--page-pad);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 40%, rgba(255,85,0,0.10) 0%, transparent 70%);
+}
+
+.page-num {
+  position: absolute; bottom: 20px; right: 28px;
+  font-size: 13px; color: #333; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent);
+  margin-bottom: 20px; display: block;
+}
+
+.page-title {
+  font-size: 44px; font-weight: 800; line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  word-break: keep-all;
+}
+.page-title span { color: var(--accent); }
+
+.page-subtitle {
+  font-size: 19px; color: var(--subtext); line-height: 1.6;
+  margin-top: 18px;
+  word-break: keep-all;
+}
+
+.page-heading {
+  font-size: 30px; font-weight: 800; line-height: 1.2;
+  color: var(--text); margin-bottom: 22px;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.page-heading span { color: var(--accent); }
+
+.page-body {
+  font-size: 17px; color: var(--subtext); line-height: 1.8;
+  word-break: keep-all;
+}
+.page-body + .page-body { margin-top: 14px; }
+.page-body strong { color: var(--text); font-weight: 700; }
+.page-body .highlight { color: var(--accent); font-weight: 700; }
+.page-body code {
+  background: rgba(255,85,0,0.12);
+  color: var(--accent);
+  padding: 2px 8px; border-radius: 5px;
+  font-size: 15px; font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.bullet-list {
+  display: flex; flex-direction: column; gap: 14px;
+  list-style: none;
+}
+.bullet-list li {
+  display: flex; gap: 14px; align-items: flex-start;
+  font-size: 17px; color: var(--subtext); line-height: 1.6;
+  word-break: keep-all;
+}
+.bullet-list li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-top: 9px;
+}
+.bullet-list li strong { color: var(--text); font-weight: 700; }
+.bullet-list li .accent { color: var(--accent); font-weight: 700; }
+
+.step-list {
+  display: flex; flex-direction: column; gap: 18px;
+}
+.step-item {
+  display: flex; gap: 18px; align-items: flex-start;
+}
+.step-num {
+  flex-shrink: 0; width: 36px; height: 36px;
+  background: rgba(255,85,0,0.12);
+  border: 1px solid rgba(255,85,0,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: var(--accent);
+}
+.step-text {
+  font-size: 16px; color: var(--subtext); line-height: 1.65;
+  padding-top: 4px;
+  word-break: keep-all;
+}
+.step-text strong { color: var(--text); }
+.step-text .accent { color: var(--accent); font-weight: 700; }
+
+.split-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  align-items: start;
+}
+.split-col-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 14px; display: block;
+}
+.split-col-label.accent { color: var(--accent); }
+.split-col-label.green  { color: var(--green); }
+
+.split-card {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 22px 24px;
+}
+.split-card .split-title {
+  font-size: 18px; font-weight: 700; color: var(--text);
+  margin-bottom: 10px; word-break: keep-all;
+}
+.split-card .split-body {
+  font-size: 15px; color: var(--subtext); line-height: 1.7;
+  word-break: keep-all;
+}
+.split-card .split-body strong { color: var(--text); }
+
+.big-number {
+  font-size: 96px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.big-number-label {
+  font-size: 20px; color: var(--subtext); margin-top: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.big-number-label strong { color: var(--text); }
+
+.quote-text {
+  font-size: 24px; font-weight: 700; line-height: 1.5;
+  color: var(--text); word-break: keep-all;
+  letter-spacing: -0.01em;
+}
+.quote-text::before {
+  content: '"';
+  font-size: 52px; color: var(--accent);
+  line-height: 0.6; display: block; margin-bottom: 18px;
+  font-family: Georgia, serif;
+}
+.quote-text + .quote-cite {
+  margin-top: 18px;
+  font-size: 14px; color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.data-table {
+  width: 100%; border-collapse: collapse;
+}
+.data-table th {
+  padding: 12px 16px; text-align: left;
+  background: var(--surface2); color: var(--muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #2a2a2a;
+}
+.data-table td {
+  padding: 14px 16px; border-bottom: 1px solid #1a1a1a;
+  font-size: 15px; color: var(--subtext);
+  word-break: keep-all;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table td.accent { color: var(--accent); font-weight: 700; }
+.data-table td.em { color: var(--text); font-weight: 600; }
+
+.code-block {
+  background: var(--surface);
+  border: 1px solid #222;
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 14px; line-height: 1.7;
+  color: #ccc;
+  overflow-x: auto;
+}
+.code-block .kw { color: var(--accent); font-weight: 700; }
+.code-block .str { color: var(--green); }
+.code-block .cm { color: #555; }
+.code-block .prompt { color: var(--accent); user-select: none; }
+
+.badge {
+  display: inline-block; padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.badge-accent { background: rgba(255,85,0,0.12); color: var(--accent); border: 1px solid rgba(255,85,0,0.3); }
+.badge-green  { background: rgba(0,255,135,0.08); color: var(--green);  border: 1px solid rgba(0,255,135,0.25); }
+.badge-muted  { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid #2a2a2a; }
+
+.divider {
+  height: 2px; background: linear-gradient(90deg, var(--accent), transparent);
+  margin: 16px 0; width: 64px;
+}
+
+.section-num {
+  font-size: 240px; font-weight: 900; line-height: 0.85;
+  color: rgba(255,85,0,0.12); letter-spacing: -0.05em;
+  position: absolute;
+  right: 48px; top: 28px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.cover-meta {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.tag-row {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+@media (max-width: 960px) {
+  :root { --page-w: 100%; --page-h: auto; --page-pad: 40px 28px; }
+  body { padding: 24px 12px; }
+  .split-grid { grid-template-columns: 1fr; gap: 18px; }
+  .big-number { font-size: 64px; }
+  .page-title { font-size: 32px; }
+  .section-num { font-size: 140px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ PAGE 1 — Cover ═══ -->
+<div class="page" id="p1">
+  <div class="page-glow"></div>
+  <span class="page-label">아는 개발자 캐슬</span>
+  <h1 class="page-title">
+    <span>8년차 개발자는</span><br>
+    이렇게 바이브 코딩 합니다
+  </h1>
+  <p class="page-subtitle">
+    매일 쓰는 스킬 6개로 직접 보여드립니다
+  </p>
+  <div class="cover-meta">
+    <span class="badge badge-accent">Claude Code</span>
+    <span class="badge" style="background:rgba(80,150,255,0.12); color:#5096FF; border:1px solid rgba(80,150,255,0.35);">Codex</span>
+    <span class="badge" style="background:rgba(0,200,150,0.12); color:#00FFB0; border:1px solid rgba(0,200,150,0.35);">Antigravity</span>
+  </div>
+  <div class="page-num">1</div>
+</div>
+
+<!-- ═══ PAGE 2 — 6개 스킬 목차 ═══ -->
+<div class="page" id="p2new">
+  <span class="page-label">목차</span>
+  <h2 class="page-heading">6가지 스킬 <span>한눈에</span></h2>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>단계</th>
+        <th>스킬</th>
+        <th>단계 이름</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="em">1</td><td class="accent" style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace;">grill-me</td><td>의도 명확히 캐묻기</td></tr>
+      <tr><td class="em">2</td><td class="accent" style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace;">to-prd</td><td>합의를 기획서로 정리</td></tr>
+      <tr><td class="em">3</td><td class="accent" style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace;">to-issues</td><td>작업 단위로 쪼개기</td></tr>
+      <tr><td class="em">4</td><td class="accent" style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace;">caveman</td><td>토큰 절감</td></tr>
+      <tr><td class="em">5</td><td class="accent" style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace;">handoff</td><td>세션 인수인계</td></tr>
+      <tr><td class="em">6</td><td class="accent" style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace;">improve-codebase</td><td>주기적 정리</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-num">2</div>
+</div>
+
+<!-- ═══ PAGE 3 — 설치 ═══ -->
+<div class="page" id="p6">
+  <span class="page-label">한 줄 설치</span>
+  <h2 class="page-heading">스킬 한번에 설치하기</h2>
+  <div class="code-block">
+npx skills@latest add <span class="kw">mattpocock/skills</span>
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+<!-- ═══ PAGE 4 — Section 1 Cover ═══ -->
+<div class="page" id="p3">
+  <div class="section-num">01</div>
+  <div class="page-glow"></div>
+  <span class="page-label">첫번째 스킬</span>
+  <div style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace; font-size:40px; color:#00FF87; font-weight:700; line-height:1.2; margin-bottom:14px; letter-spacing:-0.01em;">/grill-me</div>
+  <p class="page-subtitle">
+    <strong style="color:var(--accent)">프롬프트 작성하기 귀찮을 때</strong> 사용.<br>
+    클로드 코드가 알아서 필요한 질문들을 해줍니다.
+  </p>
+  <a href="https://github.com/mattpocock/skills/tree/main/productivity/grill-me" target="_blank" style="margin-top: 22px; font-size: 12px; color: var(--muted); text-decoration: underline; font-family:'SF Mono','JetBrains Mono','Courier New',monospace; align-self: flex-start;">github.com/mattpocock/skills/productivity/grill-me</a>
+  <div class="page-num">4</div>
+</div>
+
+<!-- ═══ PAGE 5 — Grill의 의미 ═══ -->
+<div class="page" id="p5">
+  <span class="page-label">스킬 이름 자체가 프롬프트</span>
+  <h2 class="page-heading">Grill = <span>구워삶다</span></h2>
+  <p class="page-body">
+    <strong>"Grill"</strong>은 영어로 직역하면 "굽다"인데, 실제로는 <strong>"꼬치꼬치 캐묻다 / 취조하다"</strong>는 뜻이다.
+    한국어 <span class="highlight">"구워삶다"</span>가 거의 1:1 매칭.
+  </p>
+  <p class="page-body">
+    그래서 <code>grill-me</code>는 "나를 구워삶아줘"라는 명령이다.
+    내가 원하는 앱이 정확히 뭔지를 클로드가 거꾸로 나를 인터뷰하며 캐묻는다.
+  </p>
+  <div class="page-num">5</div>
+</div>
+
+<!-- ═══ PAGE 6 — Matt Pocock 소개 ═══ -->
+<div class="page" id="p-matt">
+  <span class="page-label">스킬 만든 사람</span>
+  <h2 class="page-heading">Matt Pocock — <span>TypeScript GOAT</span></h2>
+  <div style="display:grid; grid-template-columns: 200px 1fr; gap:28px; align-items:start; margin-top:6px;">
+    <img src="image/matt-pocock.jpg" alt="Matt Pocock" style="width:200px; height:200px; border-radius:10px; object-fit:cover; border:1px solid #222;">
+    <ul class="bullet-list" style="gap:10px;">
+      <li><strong>Vercel</strong> 출신 Developer Advocate — <span class="accent">TurboPack 런칭팀</span></li>
+      <li><strong>XState 코어팀</strong> (React 상태관리 OSS)</li>
+      <li><strong>Total TypeScript</strong> 코스 단독 운영 → 매출 <span class="accent">35억 원</span></li>
+      <li>Microsoft TypeScript 팀이 <span class="accent">"TypeScript GOAT"</span>로 공개 호명</li>
+      <li>저서 <strong>Total TypeScript</strong> (No Starch Press)</li>
+      <li>현재 <strong>AI 엔지니어링 교육</strong>으로 전향, Claude Code 코스 운영</li>
+    </ul>
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+<!-- ═══ PAGE 7 — grill-me SKILL.md ═══ -->
+<div class="page" id="p11">
+  <span class="page-label">grill-me · SKILL.md</span>
+  <h2 class="page-heading">SKILL.md — <span>딱 3문장</span></h2>
+  <div class="code-block" style="font-size: 15px; line-height: 1.85; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'SF Mono', monospace;">
+<span class="cm"># 1.</span><br>
+공유된 이해에 도달할 때까지 이 계획의 모든 측면에 대해 <span class="kw">끈질기게</span> 인터뷰하라. 설계 트리의 각 갈래를 따라가며 결정 간 의존성을 하나씩 해결하라. 각 질문마다 <span class="kw">권장하는 답</span>을 함께 제시하라.<br>
+<br>
+<span class="cm"># 2.</span><br>
+질문은 <span class="kw">한 번에 하나씩만</span> 하라.<br>
+<br>
+<span class="cm"># 3.</span><br>
+코드베이스를 살펴서 답할 수 있는 질문이라면, <span class="kw">직접 살펴보라</span>.
+  </div>
+  <a href="https://github.com/mattpocock/skills/tree/main/productivity/grill-me" target="_blank" style="margin-top: 16px; font-size: 12px; color: var(--muted); text-decoration: underline; font-family:'SF Mono','JetBrains Mono','Courier New',monospace; align-self: flex-start;">github.com/mattpocock/skills/productivity/grill-me</a>
+  <div class="page-num">7</div>
+</div>
+
+<!-- ═══ PAGE 8 — grill-with-docs ═══ -->
+<div class="page" id="p14">
+  <span class="page-label">보너스</span>
+  <h2 class="page-heading"><span>grill-with-docs</span> — 용어집까지 자동 정리</h2>
+  <p class="page-body">
+    Matt이 grill-me 업그레이드 버전을 새로 만들었다. 같은 인터뷰인데,
+    <strong>도메인 용어를 <code>CONTEXT.md</code></strong> 파일에 자동으로 정리해준다.
+  </p>
+  <p class="page-body">
+    운동 일지 앱이면 "운동 종목", "세트", "기록" 같은 용어를 일관되게 쓰도록 정리.
+    그러면 <span class="highlight">다른 세션에서 작업할 때도 용어가 안 흔들린다.</span>
+  </p>
+  <p class="page-body">
+    코드베이스가 커지면 <strong>"어 우리가 이걸 record라고 했었나 entry라고 했었나"</strong> 헷갈리는데,
+    그걸 사전에 정리해두는 것이다.
+  </p>
+  <div class="page-num">8</div>
+</div>
+
+<!-- ═══ PAGE 9 — Section 2 Cover ═══ -->
+<div class="page" id="p15">
+  <div class="section-num">02</div>
+  <div class="page-glow"></div>
+  <span class="page-label">두번째 스킬</span>
+  <div style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace; font-size:40px; color:#00FF87; font-weight:700; line-height:1.2; margin-bottom:14px; letter-spacing:-0.01em;">/to-prd</div>
+  <p class="page-subtitle">
+    클로드 코드가 GitHub Issue로 자동 정리해줍니다.
+  </p>
+  <a href="https://github.com/mattpocock/skills/tree/main/engineering/to-prd" target="_blank" style="margin-top: 22px; font-size: 12px; color: var(--muted); text-decoration: underline; font-family:'SF Mono','JetBrains Mono','Courier New',monospace; align-self: flex-start;">github.com/mattpocock/skills/engineering/to-prd</a>
+  <div class="page-num">9</div>
+</div>
+
+<!-- ═══ PAGE 10 — 합의가 사라지는 문제 ═══ -->
+<div class="page" id="p16">
+  <span class="page-label">왜 PRD가 필요한가</span>
+  <h2 class="page-heading">컨텍스트가 그냥 증발한다</h2>
+  <p class="page-body">
+    grill-me로 머릿속 운동 일지 앱이 또렷해졌다. 근데 <strong>그 합의가 어디 있냐.</strong>
+    채팅창에만 있다.
+  </p>
+  <ul class="bullet-list" style="margin-top: 16px;">
+    <li>컨텍스트 윈도우가 길어지면 <strong>잊혀진다</strong></li>
+    <li>다음 날 새 클로드를 띄우면 <strong>또 처음부터 인터뷰</strong>해야 됨</li>
+    <li>30분 작업이 <span class="accent">그냥 증발</span></li>
+  </ul>
+  <p class="page-body" style="margin-top: 18px;">
+    <strong>PRD</strong> = Product Requirements Document = 우리말로 <span class="highlight">기획서</span>.
+    합의된 내용을 GitHub Issue 형태로 한 방에 정리한다.
+  </p>
+  <div class="page-num">10</div>
+</div>
+
+<!-- ═══ PAGE 11 — to-prd SKILL.md ═══ -->
+<div class="page" id="p17">
+  <span class="page-label">to-prd · SKILL.md</span>
+  <h2 class="page-heading">SKILL.md — <span>딱 3문장</span></h2>
+  <div class="code-block" style="font-size: 15px; line-height: 1.85; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'SF Mono', monospace;">
+<span class="cm"># 1.</span><br>
+이 스킬은 <span class="kw">PRD</span>를 만든다.<br>
+<br>
+<span class="cm"># 2.</span><br>
+사용자를 <span class="kw">인터뷰하지 마라</span>.<br>
+<br>
+<span class="cm"># 3.</span><br>
+이미 알고 있는 내용으로 <span class="kw">합성하라</span>.
+  </div>
+  <a href="https://github.com/mattpocock/skills/tree/main/engineering/to-prd" target="_blank" style="margin-top: 16px; font-size: 12px; color: var(--muted); text-decoration: underline; font-family:'SF Mono','JetBrains Mono','Courier New',monospace; align-self: flex-start;">github.com/mattpocock/skills/engineering/to-prd</a>
+  <div class="page-num">11</div>
+</div>
+
+<!-- ═══ PAGE 12 — 3단계 절차 ═══ -->
+<div class="page" id="p18">
+  <span class="page-label">to-prd의 Process 섹션</span>
+  <h2 class="page-heading">PRD 만드는 <span>3단계</span></h2>
+  <div class="step-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text">
+        <strong>코드베이스 탐색.</strong> 빈 종이에 PRD 쓰는 게 아니다.
+        이미 있는 모듈 위에 새 기능이 자연스럽게 쌓이도록.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-text">
+        <strong>주요 모듈 스케치.</strong> 그리고 <span class="accent">deep module</span>로 추출할 기회를 적극적으로 찾기.
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-text">
+        <strong>템플릿 따라 PRD 작성</strong> → GitHub Issue로 등록.
+      </div>
+    </div>
+  </div>
+  <div class="page-num">12</div>
+</div>
+
+<!-- ═══ PAGE 13 — User Stories 포맷 ═══ -->
+<div class="page" id="p20" style="justify-content: center;">
+  <span class="page-label">PRD 템플릿 — User Stories</span>
+  <p style="font-size: 24px; font-weight: 700; line-height: 1.5; color: var(--text); word-break: keep-all; letter-spacing: -0.01em;">
+    As a <span style="color:var(--accent)">[역할]</span>,<br>
+    I want a <span style="color:var(--accent)">[원하는 것]</span>,<br>
+    so that <span style="color:var(--accent)">[이유]</span>.
+  </p>
+  <p class="page-body" style="margin-top: 28px; max-width: 640px;">
+    <strong>As a 헬스 사용자, I want a 지난번 무게 자동 표시, so that 매번 기억할 필요 없다.</strong><br><br>
+    단순히 "지난번 무게 보여줘"가 아니라 <span class="highlight">누가, 뭘, 왜</span>까지 다 적게 강제한다.
+    다음에 기획서 쓸 때 이 포맷 그대로 빌려 써도 된다.
+  </p>
+  <div class="page-num">13</div>
+</div>
+
+<!-- ═══ PAGE 14 — Implementation Decisions ═══ -->
+<div class="page" id="p21" style="justify-content: center;">
+  <span class="page-label">Implementation Decisions</span>
+  <p class="quote-text">
+    Do NOT include specific<br>
+    <strong style="color:var(--accent)">file paths or code snippets</strong>.<br>
+    They may end up being outdated very quickly.
+  </p>
+  <div class="quote-cite">— to-prd · SKILL.md</div>
+  <p class="page-body" style="margin-top: 22px; max-width: 640px;">
+    코드는 자주 바뀐다. <code>src/components/Workout.tsx</code> 같은 걸 PRD에 적어두면
+    다음 주에 파일 구조 바뀌는 순간 <strong>PRD가 쓰레기가 된다.</strong><br><br>
+    <span class="highlight">PRD에는 변하지 않을 것만 적는다.</span> 모듈 이름은 OK, 파일 경로는 NO.
+  </p>
+  <div class="page-num">14</div>
+</div>
+
+<!-- ═══ PAGE 15 — Out of Scope ═══ -->
+<div class="page" id="p22">
+  <span class="page-label">Out of Scope 섹션</span>
+  <h2 class="page-heading">"이번엔 <span>안 할 것</span>"을 명시하라</h2>
+  <p class="page-body">
+    일반 기획서엔 잘 안 적는 부분인데, <strong>AI한테 기획서 줄 때는 필수</strong>다.
+  </p>
+  <p class="page-body">
+    "영양 관리, SNS 공유는 안 함" — 이렇게 명시 안 하면, AI가 알아서
+    <strong>"이왕 만드는 거 영양 관리도 넣어드릴게요"</strong> 하면서 <span class="accent">범위가 무한정 넓어진다.</span>
+  </p>
+  <div class="divider"></div>
+  <p class="page-body">
+    Testing Decisions에도 인상적인 한 줄이 있다.<br>
+    <strong>"외부 동작만 테스트하라, 구현 디테일은 테스트하지 마라."</strong>
+    이걸 지키면 리팩토링이 진짜 편해진다.
+  </p>
+  <div class="page-num">15</div>
+</div>
+
+<!-- ═══ PAGE 16 — Section 3 Cover ═══ -->
+<div class="page" id="p23">
+  <div class="section-num">03</div>
+  <div class="page-glow"></div>
+  <span class="page-label">세번째 스킬</span>
+  <div style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace; font-size:40px; color:#00FF87; font-weight:700; line-height:1.2; margin-bottom:14px; letter-spacing:-0.01em;">/to-issues</div>
+  <p class="page-subtitle">
+    클로드 코드가 PRD를 작은 GitHub Issue로 자동 쪼개줍니다.
+  </p>
+  <a href="https://github.com/mattpocock/skills/tree/main/engineering/to-issues" target="_blank" style="margin-top: 22px; font-size: 12px; color: var(--muted); text-decoration: underline; font-family:'SF Mono','JetBrains Mono','Courier New',monospace; align-self: flex-start;">github.com/mattpocock/skills/engineering/to-issues</a>
+  <div class="page-num">16</div>
+</div>
+
+<!-- ═══ PAGE 17 — 통째로 던지면 안 되는 이유 ═══ -->
+<div class="page" id="p24">
+  <span class="page-label">왜 쪼개야 하는가</span>
+  <h2 class="page-heading">PRD에는 목적지만 있다 — 여정이 없다</h2>
+  <p class="page-body">
+    이걸 클로드한테 통째로 던지면 어떻게 될까?
+    클로드도 <strong>일주일짜리 작업을 한 번에 다 해버리려고</strong> 한다.
+  </p>
+  <ul class="bullet-list">
+    <li>토큰을 다 태우고 망함</li>
+    <li>중간에 뭐가 잘못돼도 <span class="accent">한참 뒤에 발견</span></li>
+    <li>한 번 갈아엎으면 다시 처음부터</li>
+  </ul>
+  <p class="page-body" style="margin-top: 14px;">
+    그래서 PRD를 <strong>작은 단위 GitHub Issue 여러 개</strong>로 쪼개주는 게 to-issues.
+  </p>
+  <div class="page-num">17</div>
+</div>
+
+<!-- ═══ PAGE 18 — Issue 예시 ═══ -->
+<div class="page" id="p25">
+  <span class="page-label">/to-issues 실행 결과</span>
+  <h2 class="page-heading">자동 분할된 Issue들과 <span>의존 관계</span></h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Issue</th>
+        <th>제목</th>
+        <th>Blocked by</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="em">#1</td><td>운동 종목 추가하고 화면에 표시</td><td class="accent">없음</td></tr>
+      <tr><td class="em">#2</td><td>운동 기록 저장하고 화면에 표시</td><td>#1</td></tr>
+      <tr><td class="em">#3</td><td>지난번 무게 자동 표시</td><td>#2</td></tr>
+      <tr><td class="em">#4</td><td>주간 운동 캘린더 뷰</td><td>#1, #2</td></tr>
+    </tbody>
+  </table>
+  <p class="page-body" style="margin-top: 22px; font-size: 15px;">
+    의존성 없는 Issue는 <strong>동시에 작업 가능</strong>.
+    #3과 #4는 서로 무관 → 백그라운드 에이전트 두 개 동시 실행 → <span class="accent">속도 2배</span>.
+  </p>
+  <div class="page-num">18</div>
+</div>
+
+<!-- ═══ PAGE 19 — to-issues SKILL.md ═══ -->
+<div class="page" id="p26">
+  <span class="page-label">to-issues · SKILL.md</span>
+  <h2 class="page-heading">SKILL.md — <span>딱 3문장</span></h2>
+  <div class="code-block" style="font-size: 15px; line-height: 1.85; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'SF Mono', monospace;">
+<span class="cm"># 1.</span><br>
+계획을 <span class="kw">예광탄(tracer bullet) 이슈</span>로 쪼개라.<br>
+<br>
+<span class="cm"># 2.</span><br>
+각 이슈는 <span class="kw">얇은 수직 슬라이스</span>다.<br>
+<br>
+<span class="cm"># 3.</span><br>
+모든 레이어를 <span class="kw">끝에서 끝까지 관통하라</span>.
+  </div>
+  <a href="https://github.com/mattpocock/skills/tree/main/engineering/to-issues" target="_blank" style="margin-top: 16px; font-size: 12px; color: var(--muted); text-decoration: underline; font-family:'SF Mono','JetBrains Mono','Courier New',monospace; align-self: flex-start;">github.com/mattpocock/skills/engineering/to-issues</a>
+  <div class="page-num">19</div>
+</div>
+
+<!-- ═══ PAGE 20 — 김밥 비유 ═══ -->
+<div class="page" id="p27">
+  <span class="page-label">김밥 비유 — 어떻게 자를까</span>
+  <h2 class="page-heading">수평 슬라이스 vs <span>수직 슬라이스</span></h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <span class="split-col-label" style="color:#888">수평 (Horizontal)</span>
+      <div class="split-title">김밥을 길이로 가르기</div>
+      <p class="split-body">
+        단무지만, 햄만, 시금치만 따로.<br>
+        개발: DB 전부 → API 전부 → 화면 전부 → 마지막 조립.
+        <strong>마지막 전엔 뭐가 잘못됐는지 모름.</strong>
+      </p>
+    </div>
+    <div class="split-card">
+      <span class="split-col-label green">수직 (Vertical)</span>
+      <div class="split-title">둥글게 한 조각씩</div>
+      <p class="split-body">
+        한 조각에 김, 밥, 단무지, 햄 다 있음.<br>
+        개발: "운동 종목 추가"에 DB+API+화면+테스트 다 포함.
+        <strong>한 조각만 잘라도 그게 김밥이다.</strong>
+      </p>
+    </div>
+  </div>
+  <div class="page-num">20</div>
+</div>
+
+<!-- ═══ PAGE 21 — HITL vs AFK ═══ -->
+<div class="page" id="p28">
+  <span class="page-label">영상 시점 이후 추가된 개념</span>
+  <h2 class="page-heading">HITL vs <span>AFK</span></h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <span class="split-col-label accent">HITL</span>
+      <div class="split-title">Human In The Loop</div>
+      <p class="split-body">
+        <strong>사람 결재 필요.</strong><br>
+        "데이터 저장을 SQLite로 할까 Firebase로 할까" 같은 결정.
+        클로드 혼자 못 함.
+      </p>
+    </div>
+    <div class="split-card">
+      <span class="split-col-label green">AFK</span>
+      <div class="split-title">Away From Keyboard</div>
+      <p class="split-body">
+        <strong>에이전트 혼자 처리 가능.</strong><br>
+        결정사항 다 정해진 Issue → 자기 혼자 코드 짜고 PR 만들기.
+        <span class="accent">자는 동안 진행</span>.
+      </p>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 18px; font-size: 15px;">
+    AFK 이슈는 백그라운드 자동 실행 가능. Matt이 부르는 <strong>"Ralph Loop"</strong>이 그거다.
+  </p>
+  <div class="page-num">21</div>
+</div>
+
+<!-- ═══ PAGE 22 — Section 4 Cover (caveman) ═══ -->
+<div class="page" id="p42">
+  <div class="section-num">04</div>
+  <div class="page-glow"></div>
+  <span class="page-label">네번째 스킬</span>
+  <div style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace; font-size:40px; color:#00FF87; font-weight:700; line-height:1.2; margin-bottom:14px; letter-spacing:-0.01em;">/caveman</div>
+  <h1 class="page-title">동굴인 모드</h1>
+  <p class="page-subtitle">
+    이번엔 Matt 작품이 아니다.<br>
+    <strong style="color:var(--accent)">19세 대학생이 10분 만에 만든 농담</strong>이<br>
+    글로벌 트렌딩 1위가 됐다.
+  </p>
+  <div class="page-num">22</div>
+</div>
+
+<!-- ═══ PAGE 23 — Julius Brussee ═══ -->
+<div class="page" id="p43">
+  <span class="page-label">만든 사람</span>
+  <h2 class="page-heading">Julius Brussee — <span>19세 네덜란드 대학생</span></h2>
+  <ul class="bullet-list">
+    <li>라이덴 대학 데이터 사이언스/AI 전공 <strong>신입생</strong></li>
+    <li>본인 표현: <span class="accent">"joke I casually wrote"</span> — 농담처럼 가볍게 쓴 거</li>
+    <li><strong>GitHub 트렌딩 1위</strong>, Hacker News 토론 1위</li>
+    <li>별 <span class="accent">6만 개 이상</span> — Matt Pocock도 자기 레포에 그대로 가져옴</li>
+  </ul>
+  <div class="divider"></div>
+  <p class="page-body">
+    <span class="highlight">좋은 스킬은 한 사람이 만드는 게 아니다.</span>
+    Matt 같은 거장도 19세 대학생이 만든 걸 가져다 쓴다. 부끄러워하지 않는다.
+  </p>
+  <div class="page-num">23</div>
+</div>
+
+<!-- ═══ PAGE 24 — 효과 비교 ═══ -->
+<div class="page" id="p44">
+  <span class="page-label">평소 클로드 vs caveman 모드</span>
+  <h2 class="page-heading">같은 정보, <span>단어 1/10</span></h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <span class="split-col-label" style="color:#888">Before</span>
+      <p class="split-body" style="font-size: 14px;">
+        "네. 기꺼이 도와드리겠습니다. 말씀하신 문제는 아마도 리액트 컴포넌트의 렌더링 사이클에서
+        발생하는 참조 동등 문제로 보입니다. 자세히 살펴보면..."
+      </p>
+    </div>
+    <div class="split-card">
+      <span class="split-col-label accent">After — caveman</span>
+      <p class="split-body">
+        <strong>"참조 동등 문제.<br>useMemo로 감싸.<br>매 렌더 새 객체."</strong>
+      </p>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 18px; font-size: 15px;">
+    같은 정보인데 단어가 <strong>1/10로 줄었다.</strong>
+  </p>
+  <div class="page-num">24</div>
+</div>
+
+<!-- ═══ PAGE 25 — 75% & 26점 ═══ -->
+<div class="page" id="p45" style="align-items: center; text-align: center; justify-content: center;">
+  <span class="page-label" style="text-align:center;">반전 — 단순히 돈 아끼는 도구가 아니다</span>
+  <div class="big-number">75<span style="font-size:54px;">%</span></div>
+  <p class="big-number-label">
+    평균 <strong>토큰 사용량 감소</strong>
+  </p>
+  <div class="divider" style="margin: 32px auto;"></div>
+  <p class="quote-text" style="font-size: 20px; max-width: 580px;">
+    2026년 3월 논문:<br>
+    "짧게 말해라"고 강제하면<br>
+    <strong style="color:var(--accent)">정확도가 26점 올라간다.</strong>
+  </p>
+  <p class="page-body" style="margin-top: 20px; max-width: 600px;">
+    길게 말하면 자기 말에 자기가 휘둘린다. <span class="highlight">caveman은 답을 더 정확하게 만들기도 한다.</span>
+  </p>
+  <div class="page-num">25</div>
+</div>
+
+<!-- ═══ PAGE 26 — caveman 규칙 ═══ -->
+<div class="page" id="p46">
+  <span class="page-label">caveman · SKILL.md — 규칙</span>
+  <h2 class="page-heading">빼는 것 vs <span>쓰는 것</span></h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <span class="split-col-label" style="color:#ff5555">DROP</span>
+      <p class="split-body" style="font-size: 14px;">
+        <strong>관사</strong> (a/an/the)<br>
+        <strong>필러</strong> (just/really/basically)<br>
+        <strong>인사말</strong> (sure/certainly)<br>
+        <strong>머뭇거리는 표현</strong> 다 빼
+      </p>
+    </div>
+    <div class="split-card">
+      <span class="split-col-label green">USE</span>
+      <p class="split-body" style="font-size: 14px;">
+        <strong>문장 조각</strong> OK<br>
+        <strong>짧은 동의어</strong> (extensive → big)<br>
+        <strong>줄임말</strong> (DB, auth, config, req, res)<br>
+        <strong>인과는 화살표</strong> (X → Y)
+      </p>
+    </div>
+  </div>
+  <p class="page-body" style="margin-top: 18px; font-size: 15px;">
+    영어 단어 하나가 1~2 토큰. <strong>약어로 줄이면 토큰이 한참 절약</strong>된다.
+  </p>
+  <div class="page-num">26</div>
+</div>
+
+<!-- ═══ PAGE 27 — 예외 조항 ═══ -->
+<div class="page" id="p47" style="justify-content: center;">
+  <span class="page-label">진짜 똑똑한 한 줄 — 예외 조항</span>
+  <p class="quote-text">
+    Drop caveman temporarily for:<br>
+    <strong style="color:var(--accent)">security warnings</strong>,<br>
+    <strong style="color:var(--accent)">irreversible action confirmations</strong>,<br>
+    <strong style="color:var(--accent)">multi-step sequences</strong>.
+  </p>
+  <p class="page-body" style="margin-top: 24px; max-width: 640px;">
+    <code>DROP TABLE users</code> 같은 위험한 작업 할 때 동굴인 모드라고 "OK 지움"이라고 답하면 큰일.
+    그 순간만 자동으로 풀어서 <strong>"영구 삭제. 복구 불가. 계속할까?"</strong>라고 명확히 경고한다.
+  </p>
+  <div class="page-num">27</div>
+</div>
+
+<!-- ═══ PAGE 28 — Section 5 Cover (handoff) ═══ -->
+<div class="page" id="p38">
+  <div class="section-num">05</div>
+  <div class="page-glow"></div>
+  <span class="page-label">다섯번째 스킬</span>
+  <div style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace; font-size:40px; color:#00FF87; font-weight:700; line-height:1.2; margin-bottom:14px; letter-spacing:-0.01em;">/handoff</div>
+  <h1 class="page-title">세션 인수인계</h1>
+  <p class="page-subtitle">
+    한 사원이 휴가 갈 때<br>
+    다음 사람이 이어받을 <strong style="color:var(--accent)">인수인계 문서</strong>.
+  </p>
+  <div class="page-num">28</div>
+</div>
+
+<!-- ═══ PAGE 29 — handoff 개념 ═══ -->
+<div class="page" id="p39">
+  <span class="page-label">왜 인수인계가 필요한가</span>
+  <h2 class="page-heading">컨텍스트가 슬슬 꽉 차는 느낌</h2>
+  <p class="page-body">
+    운동 일지 앱 1~2시간 만들다 보면 컨텍스트 윈도우가 꽉 찬다.
+    클로드가 슬슬 멍청해진다. 앞에서 합의한 거 까먹고, 코드 구조 헷갈리고.
+  </p>
+  <p class="page-body">
+    결국 <strong>새 세션을 열어야 된다.</strong>
+    근데 새 세션을 열면 그동안의 합의가 다 사라진다.
+  </p>
+  <p class="page-body">
+    handoff 스킬이 <span class="highlight">인수인계 문서를 자동으로 만들어준다.</span>
+    합의, 작업한 코드, 다음에 해야 할 일까지.
+  </p>
+  <div class="page-num">29</div>
+</div>
+
+<!-- ═══ PAGE 30 — handoff 사용 ═══ -->
+<div class="page" id="p40">
+  <span class="page-label">사용법</span>
+  <h2 class="page-heading">한 줄로 인수인계 파일 생성</h2>
+  <div class="code-block">
+<span class="cm"># 컨텍스트가 꽉 차는 느낌이 들 때</span>
+<span class="kw">/handoff</span>
+
+<span class="cm"># → 임시 파일 자동 생성</span>
+<span class="str">handoff-aXf9k2.md</span>
+
+<span class="cm"># 새 세션 열고 그 파일을 던지면 끝</span>
+  </div>
+  <p class="page-body" style="margin-top: 20px;">
+    그동안 합의했던 내용을 새 클로드가 그대로 이어받는다.
+    <span class="highlight">다음 세션에서 어떤 스킬을 쓰면 좋을지도 추천</span>해준다.
+  </p>
+  <div class="page-num">30</div>
+</div>
+
+<!-- ═══ PAGE 31 — handoff 프롬프트 ═══ -->
+<div class="page" id="p41">
+  <span class="page-label">handoff · SKILL.md — 3~4문장</span>
+  <h2 class="page-heading">짧지만 똑똑한 <span>3가지 원칙</span></h2>
+  <ul class="bullet-list">
+    <li>
+      <strong>1. <code>mktemp</code> 명령어 활용</strong> — 매번 "어디에 저장할까요?" 물어보지 말고,
+      <span class="accent">시스템 도구로 알아서</span> 처리.
+    </li>
+    <li>
+      <strong>2. 다음 세션이 쓸 스킬 추천</strong> — "다음은 to-issues로 쪼개세요" 같은 안내까지 포함.
+    </li>
+    <li>
+      <strong>3. 다른 아티팩트는 중복 금지</strong> — PRD, 플랜, ADR, 이슈, 커밋, diff는
+      <span class="accent">경로/URL로 참조만</span>. 핸드오프 문서가 무거워지지 않게.
+    </li>
+  </ul>
+  <p class="page-body" style="margin-top: 18px; font-size: 15px;">
+    며칠 작업하는 프로젝트에 진짜 필수.
+  </p>
+  <div class="page-num">31</div>
+</div>
+
+<!-- ═══ PAGE 32 — Section 6 Cover (improve-codebase) ═══ -->
+<div class="page" id="p29">
+  <div class="section-num">06</div>
+  <div class="page-glow"></div>
+  <span class="page-label">여섯번째 스킬</span>
+  <div style="font-family:'SF Mono','JetBrains Mono','Courier New',monospace; font-size:40px; color:#00FF87; font-weight:700; line-height:1.2; margin-bottom:14px; letter-spacing:-0.01em;">/improve-codebase</div>
+  <h1 class="page-title">주기적 정리</h1>
+  <p class="page-subtitle">
+    AI가 빠르게 짜준 코드도<br>
+    <strong style="color:var(--accent)">진흙탕(ball of mud)</strong>이 된다.
+  </p>
+  <div class="page-num">32</div>
+</div>
+
+<!-- ═══ PAGE 33 — 진흙탕 문제 ═══ -->
+<div class="page" id="p30" style="justify-content: center;">
+  <span class="page-label">Matt이 영상에서 한 말</span>
+  <p class="quote-text">
+    쓰레기 코드베이스에서는<br>
+    AI가 <span style="color:var(--accent)">쓰레기를 생산</span>한다.
+  </p>
+  <p class="page-body" style="margin-top: 24px; max-width: 640px;">
+    AI가 코드를 빠르게 만들어주는 건 맞는데, <strong>그게 반드시 좋은 구조라는 보장은 없다.</strong>
+    작은 함수 수십 개로 쪼개놓고, 파일 사이를 왔다갔다 해야 한 가지 개념을 이해할 수 있는 구조가 쌓인다.
+  </p>
+  <p class="page-body" style="margin-top: 14px; max-width: 640px;">
+    악순환을 끊는 게 <span class="highlight">주기적 정리 스킬</span>이다.
+  </p>
+  <div class="page-num">33</div>
+</div>
+
+<!-- ═══ PAGE 34 — 자판기 vs 재료키트 ═══ -->
+<div class="page" id="p31">
+  <span class="page-label">Deep vs Shallow — 새로운 비유</span>
+  <h2 class="page-heading">자판기 vs <span>재료 키트</span></h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <span class="split-col-label green">Deep — 자판기</span>
+      <div class="split-title">동전 → 버튼 → 음료</div>
+      <p class="split-body">
+        쓰는 사람은 안을 몰라도 됨.
+        인터페이스(동전+버튼)는 단순한데, <strong>안에는 복잡한 메커니즘이 다 들어있음.</strong>
+      </p>
+    </div>
+    <div class="split-card">
+      <span class="split-col-label" style="color:#888">Shallow — 재료 키트</span>
+      <div class="split-title">탄산수 50ml, 시럽 20ml...</div>
+      <p class="split-body">
+        쓰려면 재료 받아서 직접 조립.
+        <strong>인터페이스가 안의 구현만큼 복잡.</strong>
+        외워야 할 게 많음.
+      </p>
+    </div>
+  </div>
+  <div class="page-num">34</div>
+</div>
+
+<!-- ═══ PAGE 35 — 후보 리스트 ═══ -->
+<div class="page" id="p32">
+  <span class="page-label">/improve-codebase-architecture 실행</span>
+  <h2 class="page-heading">번호 매긴 <span>리팩토링 후보</span>를 제시한다</h2>
+  <ul class="bullet-list">
+    <li><strong>1. 운동 기록 저장 모듈</strong> — 함수 3개로 분산<br>
+      <span style="color:var(--muted)">→ 하나의 deep 모듈로 합치기 / 테스트가 1개 인터페이스만 검증</span></li>
+    <li><strong>2. 날짜 처리 헬퍼들</strong> — 7개 파일에 흩어짐<br>
+      <span style="color:var(--muted)">→ WorkoutDate 모듈로 통합 / 시간대 버그가 한 곳에서 잡힘</span></li>
+    <li><strong>3. 캘린더 뷰 컴포넌트</strong> — 강결합<br>
+      <span style="color:var(--muted)">→ 명확한 seam(이음새) 만들기 / 캘린더만 갈아끼우기 가능</span></li>
+  </ul>
+  <p class="page-body" style="margin-top: 18px; font-size: 15px;">
+    <span class="highlight">클로드가 자기 멋대로 리팩토링 안 한다.</span> 사용자가 "2번 가봐"라고 선택해야 다음 단계로.
+  </p>
+  <div class="page-num">35</div>
+</div>
+
+<!-- ═══ PAGE 36 — Grilling Loop 재사용 ═══ -->
+<div class="page" id="p33">
+  <span class="page-label">스킬이 스킬을 부른다</span>
+  <h2 class="page-heading">선택하면 <span>Grilling Loop</span> 진입</h2>
+  <p class="page-body">
+    후보 선택하면 <strong>1번 스킬 grill-me가 재사용된다.</strong>
+  </p>
+  <ul class="bullet-list" style="margin-top: 12px;">
+    <li>"이 deep 모듈의 이름은 뭐로 할까요?"</li>
+    <li>"인터페이스에 어떤 메서드가 들어가야 할까요?"</li>
+    <li>"기존 호출자들은 어떻게 마이그레이션할까요?"</li>
+  </ul>
+  <p class="page-body" style="margin-top: 18px;">
+    결정사항이 명확해지면 <code>CONTEXT.md</code>에 자동 추가.
+    거부한 후보는 <code>ADR</code>(아키텍처 결정 기록)에 <strong>"이거 안 함" 이유</strong>가 적힘.
+  </p>
+  <p class="page-body">
+    다음번에 또 돌려도, <span class="highlight">이미 거부한 후보를 다시 제안하지 않는다.</span>
+  </p>
+  <div class="page-num">36</div>
+</div>
+
+<!-- ═══ PAGE 37 — Glossary ═══ -->
+<div class="page" id="p34" style="justify-content: center;">
+  <span class="page-label">improve-codebase-architecture · Glossary 섹션</span>
+  <p class="quote-text">
+    Use these terms exactly.<br>
+    Consistent language is the point —<br>
+    <strong style="color:var(--accent)">don't drift</strong> into 'component,'<br>
+    'service,' 'API,' or 'boundary.'
+  </p>
+  <p class="page-body" style="margin-top: 24px; max-width: 640px;">
+    SKILL.md가 8개 용어(Module, Interface, Implementation, Depth, Seam, Adapter, Leverage, Locality)를 정의하고
+    <span class="highlight">"이것만 써라"</span>고 강제한다.<br><br>
+    매번 다른 단어를 쓰면 같은 개념인데 코드베이스에서 다 다르게 표현되고 검색도 안 된다.
+  </p>
+  <div class="page-num">37</div>
+</div>
+
+<!-- ═══ PAGE 38 — Deletion Test ═══ -->
+<div class="page" id="p35" style="justify-content: center;">
+  <span class="page-label">Key Principles — Deletion Test</span>
+  <p class="quote-text">
+    Imagine deleting the module.<br>
+    If complexity <strong style="color:var(--accent)">vanishes</strong>,<br>
+    it was a pass-through.<br>
+    If complexity <strong style="color:var(--accent)">reappears</strong> across<br>
+    N callers, it was earning its keep.
+  </p>
+  <p class="page-body" style="margin-top: 22px; max-width: 640px;">
+    <strong>formatDate(date)</strong>를 삭제한다 가정.
+    복잡도가 사라지면 → 그냥 한 줄 변환을 함수로 만든 것. 삭제 OK.
+    복잡도가 10군데에 분산돼서 나타나면 → 진짜 일을 하는 모듈. 남겨야 함.
+  </p>
+  <div class="page-num">38</div>
+</div>
+
+<!-- ═══ PAGE 39 — Ousterhout ═══ -->
+<div class="page" id="p36">
+  <span class="page-label">개발자 수십 년의 지식이 한 스킬에</span>
+  <h2 class="page-heading">John Ousterhout의 책 <span>한 권</span></h2>
+  <p class="page-body">
+    <strong>"A Philosophy of Software Design"</strong> — 깊은 모듈, 인터페이스 단순화, 복잡도 관리.
+    소프트웨어 설계 고전.
+  </p>
+  <p class="page-body">
+    이 책의 핵심 개념이 <code>improve-codebase-architecture</code> 한 스킬에 다 들어가 있다.
+    <span class="highlight">책 안 읽고 스킬 한 줄로 얻을 수 있는 시대.</span>
+  </p>
+  <div class="divider"></div>
+  <p class="page-body" style="font-size: 15px;">
+    Matt 추천: <strong>며칠에 한 번씩 돌려라.</strong> 새 기능 잔뜩 붙인 다음,
+    코드베이스가 진짜로 망가지기 전에.
+  </p>
+  <div class="page-num">39</div>
+</div>
+
+<!-- ═══ PAGE 40 — 6가지 요약 ═══ -->
+<div class="page" id="p48">
+  <span class="page-label">마무리 — 오늘 본 것</span>
+  <h2 class="page-heading">스킬 <span>6가지</span> + 한 줄 설치</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>스킬</th><th>역할</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="em">1</td><td class="accent">grill-me</td><td>의도 명확히 캐묻기 (+grill-with-docs)</td></tr>
+      <tr><td class="em">2</td><td class="accent">to-prd</td><td>합의를 기획서로 정리</td></tr>
+      <tr><td class="em">3</td><td class="accent">to-issues</td><td>작업 단위로 쪼개기 (수직 슬라이스)</td></tr>
+      <tr><td class="em">4</td><td class="accent">caveman</td><td>토큰 75% 절감 (Julius Brussee)</td></tr>
+      <tr><td class="em">5</td><td class="accent">handoff</td><td>세션 인수인계 (메타)</td></tr>
+      <tr><td class="em">6</td><td class="accent">improve-codebase</td><td>주기적 정리 (Deep module)</td></tr>
+    </tbody>
+  </table>
+  <div class="page-num">40</div>
+</div>
+
+<!-- ═══ PAGE 41 — 핵심 메시지 ═══ -->
+<div class="page" id="p49" style="justify-content: center;">
+  <span class="page-label">진짜 핵심 메시지</span>
+  <p class="quote-text">
+    스킬은 진짜 짧다.<br>
+    grill-me는 <strong style="color:var(--accent)">3문장</strong>이 끝.<br>
+    improve-codebase도 5KB.<br><br>
+    <span style="color:var(--accent)">짧은 텍스트</span>가<br>
+    클로드 코드의 결과물을 완전히 바꿉니다.
+  </p>
+  <p class="page-body" style="margin-top: 24px; max-width: 640px;">
+    스킬은 그대로 받아 쓰는 게 아니라, <strong>본인 스타일에 맞춰서 계속 다듬어 쓰는 것.</strong>
+    만든 사람도 매일 쓰면서 계속 고친다.
+  </p>
+  <div class="page-num">41</div>
+</div>
+
+<!-- ═══ PAGE 42 — 닫는 페이지 ═══ -->
+<div class="page" id="p50" style="align-items: center; text-align: center; justify-content: center;">
+  <div class="page-glow"></div>
+  <h1 class="page-title" style="text-align: center; font-size: 36px; line-height: 1.3;">
+    그냥 <span>구독</span>과 <span>좋아요</span>,<br>
+    <span>알림 설정</span>까지.
+  </h1>
+  <p class="page-subtitle" style="text-align: center; max-width: 620px; margin-top: 24px;">
+    멤버십 가입하면 이 슬라이드의 <strong style="color:var(--accent)">PDF</strong>를 제공해드립니다.
+  </p>
+  <div class="page-num">42</div>
+</div>
+
+</body>
+</html>
